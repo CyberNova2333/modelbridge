@@ -28,6 +28,8 @@ Content-Type: application/json
 
 模型列表用于发现名称，并非授权证据。没有映射、显式目标或已声明模型可解析时，返回 400 `model_not_found`。不同名称形式与冲突处理见[模型路由与协议契约](../modules/routing-and-protocols.md)。
 
+48 条预设只在新配置初始化或管理员恢复预设时写入。升级后，网关继续使用已保存的映射。若将本例的 `my-chat` 改映射到 Qwen 向量模型，同一个聊天请求会收到 400 和 `/v1/embeddings` 提示，生成调用为零。
+
 实现入口：[Worker](../../_worker.js) 的 `readRequestJson`、`handleCompletions`、`resolveModelName`。
 
 ## Step 3: 从允许的账号中选择凭据

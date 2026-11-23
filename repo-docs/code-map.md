@@ -22,10 +22,10 @@
 | [请求入口](../_worker.js) | 分派业务、管理和 Gemini 路由 | `fetch / handleRequest / handleV1Proxy / handleGeminiEndpoint` | Worker 请求 |
 | [运行时接口](../_worker.js) | 保持自包含原生入口，允许注入状态、网络、身份和输入预算 | `createGateway / stateRequest / runtimeFetch / REQUEST_BODY_LIMITS` | 原生 Worker 与平台适配器 |
 | [权限与配置](../_worker.js) | 分离调用权、管理会话及配置更新；共用业务状态规则 | `checkProxyAuth / GatewayStateStore / AppConfigStore / configRequest` | 所有鉴权及配置操作 |
-| [输入与账号校验](../_worker.js) | 有界读取 JSON，规范账号和凭据更换 | `readRequestJson / normalizeProviderAccountInput` | 业务与管理入口 |
-| [模型和上游选择](../_worker.js) | 解析目标并筛选候选账号 | `resolveModelName / parseUpstreamTarget / getMatchingUpstreamAccounts` | 聊天、嵌入、协议适配 |
-| [协议转换](../_worker.js) | 维护消息、工具、思考、结束与流语义 | `handleCompletions / handleMessages / normalizeGeminiRequestFields / anthropicStreamTransform` | 三类客户端和各上游 |
-| [嵌入契约](../_worker.js) | 归一化请求配置并校验向量输出 | `handleEmbeddings / normalizeEmbeddingOptions / validateEmbeddingOutput` | OpenAI 与 Gemini 向量入口 |
+| [输入与账号校验](../_worker.js) | 有界读取 JSON、二进制与 multipart，规范账号和凭据更换 | `readRequestJson / readRequestBytes / readRequestPayload / decodeBinaryInput / normalizeProviderAccountInput` | 业务与管理入口 |
+| [模型和上游选择](../_worker.js) | 解析目标并筛选候选账号、执行有界 3 账号切换 | `resolveModelName / parseUpstreamTarget / getMatchingUpstreamAccounts / runWithAccountFailover` | 所有业务端口 |
+| [协议转换](../_worker.js) | 维护消息、工具、思考、结束与流语义；适配视觉/System One 并拦截不匹配任务模型 | `handleCompletions / handleMessages / handleResponses / normalizeGeminiRequestFields / moondreamToOpenAIStream` | 三类客户端和各上游 |
+| [嵌入与专用任务端口](../_worker.js) | 归一化配置并前置校验各 Cloudflare 图像、音频、重排、翻译、分类、视觉与 `/v1/ai/run` 入口 | `handleEmbeddings / handleImages / handleAudioSpeech / handleAudioTranscription / handleAudioRealtimeWebSocket / handleAudioTurnDetection / handleRerank / handleTranslations / handleClassifications / handleSystemOne / handleMoondreamEndpoint / handleUnifiedAiRun` | 客户端任务端口 |
 | [上游资源边界](../_worker.js) | 有界读取、明确拒绝切换、错误脱敏 | `fetchUpstream / shouldRetryUpstream / sanitizeUpstreamErrorStream` | 模型调用及连接测试 |
 | [OAuth 与统计](../_worker.js) | 有界读取登录/项目响应、刷新 Token、缓存 Cloudflare 用量 | `fetchAntigravityControlJson / getAntigravityToken / usageAccountGroups` | Antigravity 与管理统计 |
 | [部署配置](../wrangler.toml) | 指定服务名、绑定、迁移和日志选项 | `KV / CONFIG_STORE / AppConfigStore` | Wrangler；Secret 另行配置 |
@@ -95,7 +95,7 @@
 | --- | --- | --- | --- |
 | [真实状态事务](../tests/sqlite-state.test.mjs)、[HTTP 宿主](../tests/self-hosted-server.test.mjs)、[三入口集成](../tests/self-hosted-platforms.test.mjs)、[迁移备份](../tests/state-admin.test.mjs) | 重启、并发、撤销、备份与网络边界 | 临时 SQLite、独立 Node 进程、回环 HTTP | 自建后端与迁移变更 |
 | [配置迁移](../tests/config-auth.test.mjs)、[请求作用域](../tests/config-scope-regressions.test.mjs)、[管理安全](../tests/security-hardening.test.mjs) | 迁移、并发、撤销、会话与界面注入 | DO/KV 模拟、管理公共路由 | 权限或存储变更 |
-| [跨上游](../tests/universal-upstreams.test.mjs)、[跨协议](../tests/cross-protocol.test.mjs)、[Gemini 端点](../tests/gemini-endpoints.test.mjs) | 多供应商 JSON/SSE、工具和端点契约 | 模拟上游与客户端协议 | 转换与路由变更 |
+| [跨上游](../tests/universal-upstreams.test.mjs)、[跨协议](../tests/cross-protocol.test.mjs)、[Gemini 端点](../tests/gemini-endpoints.test.mjs)、[任务模型端口](../tests/cloudflare-model-endpoints.test.mjs) | 多供应商 JSON/SSE/WS、工具、多模态与专用端点契约 | 模拟上游与客户端协议 | 转换、任务端口与路由变更 |
 | [协议安全](../tests/protocol-safety.test.mjs)、[SSE 元信息](../tests/sse-metadata-security.test.mjs)、[签名回放](../tests/replay-compatibility.test.mjs) | 约束拒绝、元信息过滤及回放 | 工具、签名思考、分块输入 | 协议边界变更 |
 | [请求回归](../tests/review-request-security.test.mjs)、[协议回归](../tests/review-protocol-regressions.test.mjs)、[后续协议回归](../tests/review-protocol-round2.test.mjs) | 字节预算、别名冲突、终止、严格工具与原生工具 | 有效输入及零调用拒绝 | 安全与语义修补 |
 | [上游安全](../tests/upstream-safety.test.mjs)、[上游回归](../tests/review-upstream-regressions.test.mjs)、[账号与向量回归](../tests/review-account-embedding-round2.test.mjs) | 重试、超时、取消、凭据切换、向量结果 | HTTP 模拟、异常与并发 | 资源控制或账号变更 |

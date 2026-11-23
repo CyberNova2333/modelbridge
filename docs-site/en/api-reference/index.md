@@ -11,9 +11,9 @@ import { apiSpecEn } from '../../.vitepress/data/api-spec'
 
 <ApiExplorer :spec="apiSpecEn">
 
-### OpenAI Ingress Endpoints (`/v1/chat/completions` / `/v1/embeddings` / `/v1/models`) {#openai-ingress}
+### OpenAI & Task Ingress Endpoints (`/v1/chat/completions` / `/v1/responses` / `/v1/images/*` / `/v1/audio/*` / `/v1/ai/run`) {#openai-ingress}
 
-Resolves `upstream:` and modelMap routing with bounded 3-account failover strictly on `401/403/404/429`; omits `/v1/responses` and media generation.
+Resolves `upstream:` and modelMap routing across Responses, Images, Audio TTS/ASR/WebSocket, Rerank, Translation, Classification, System One, and Moondream endpoints with bounded 3-account failover strictly on `401/403/404/429`.
 
 ### Anthropic Messages with Strict Pre-Flight Checks (`POST /v1/messages`) {#anthropic-messages}
 

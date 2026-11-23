@@ -44,20 +44,20 @@ export const apiSpecZh: ApiCatalogSpec = {
       id: 'openai-ingress',
       group: 'client-api',
       kind: 'POST',
-      title: 'OpenAI 兼容多端点 (chat / completions / embeddings / models)',
-      signature: 'POST /v1/chat/completions · /v1/completions · /v1/embeddings · GET /v1/models',
+      title: 'OpenAI 兼容与多模态任务端口 (chat / responses / images / audio / tasks)',
+      signature: 'POST /v1/chat/completions · /v1/responses · /v1/embeddings · /v1/images/* · /v1/audio/* · /v1/rerank · /v1/translations · /v1/classifications · /v1/extractions · /v1/decisions · /v1/vision · /v1/ai/run',
       auth: 'Authorization: Bearer <client-api-key>',
       stability: '核心客户端入口',
       summary:
-        '接收标准 OpenAI 协议请求，依「upstream:<账号ID>:<模型> > @cf/ 前缀 > 自定义 modelMap > 65 条预设别名」精确确定路由，仅在明确 401/403/404/429 时最多尝试 3 个候选账号。',
+        '通过显式目标、已保存的别名或账号声明的模型路由请求。新实例初始包含 48 条预设。只有上游明确返回 401、403、404 或 429 才会换账号，每次请求总计最多尝试 3 个候选。',
       relatedLink: '/docs/contracts',
       relatedLabel: '查看四态密钥与路由优先级',
       capabilities: [
-        '跨供应商转换完整保留工具调用、strict 与签名思考回放元数据（gemini_parts / anthropic_content）',
-        '按平台注入预算上限：Cloudflare 16 MiB、EdgeOne Makers 1 MiB、阿里云 ESA 16 MiB / 4 次出站 fetch / 9s 首包 / 115s 总时长',
+        '跨供应商转换完整保留工具调用、strict 与签名思考回放元数据（gemini_parts / anthropic_content）；适配 moondream 与 clairic/clef* 聊天调用',
+        '按平台对 JSON、二进制与 multipart 流注入字节预算：Cloudflare 16 MiB、EdgeOne Makers 1 MiB、阿里云 ESA 16 MiB / 4 次出站 fetch / 9s 首包 / 115s 总时长',
       ],
       limitations: [
-        '明确不实现 OpenAI /v1/responses、完整图像生成/编辑或音频 TTS/STT 接口',
+        '前置 400 拒绝不兼容参数：CF /v1/responses 仅限 gpt-oss-120b/20b（禁用流式）、CF 图像禁 n>1/url/mask、Aura TTS 禁 speed≠1、flux 仅限 WS 升级',
         'modelMap 不是访问控制白名单（限制可用模型须配置账号级 models 字段）；超时与 5xx 绝不自动切换重试防重复计费',
       ],
       params: [
@@ -179,7 +179,7 @@ export const apiSpecZh: ApiCatalogSpec = {
         'validateProviderBaseUrl 强制公网 https://（仅允许 localhost/127.0.0.1/[::1] 回环调试），拒绝内网 IP 段 SSRF',
       ],
       limitations: [
-        '65 条 cloudflare-model-map.json 与控制台 10,000 Neurons 计数器仅为 5 分钟缓存发现展示，非强制服务端扣费拦截器',
+        '48 条预设用于初始化模型映射。控制台用量缓存 5 分钟，10,000 Neurons 为参考额度。',
         'ADMIN_PASSWORD 绝不授权任何 /v1/* 推理调用；apiKeys 绝不可访问 /api/*',
       ],
       params: [
@@ -278,20 +278,20 @@ export const apiSpecEn: ApiCatalogSpec = {
       id: 'openai-ingress',
       group: 'client-api',
       kind: 'POST',
-      title: 'OpenAI Ingress Endpoints',
-      signature: 'POST /v1/chat/completions · /v1/completions · /v1/embeddings · GET /v1/models',
+      title: 'OpenAI & Specialized Task Ingress Endpoints',
+      signature: 'POST /v1/chat/completions · /v1/responses · /v1/embeddings · /v1/images/* · /v1/audio/* · /v1/rerank · /v1/translations · /v1/classifications · /v1/extractions · /v1/decisions · /v1/vision · /v1/ai/run',
       auth: 'Authorization: Bearer <client-api-key>',
       stability: 'Core Client Ingress',
       summary:
-        'Resolves routes across upstream:<id>:<model>, @cf/ prefixes, custom modelMap, and 65 preset aliases, failing over across at most 3 accounts strictly on 401/403/404/429.',
+        'Routes explicit targets, saved aliases and account-declared models. Fresh instances start with 48 aliases. Only an explicit 401, 403, 404 or 429 permits another attempt, with at most three accounts in total.',
       relatedLink: '/en/docs/contracts',
       relatedLabel: 'View routing precedence & credential domains',
       capabilities: [
-        'Preserves tool calling, strict schemas, and signed thinking replay metadata across providers',
-        'Enforces per-platform budgets: Cloudflare 16 MiB, Makers 1 MiB, ESA 16 MiB / 4 fetches / 9s TTFB / 115s total',
+        'Preserves tool calling, strict schemas, and signed thinking replay metadata; adapts moondream and clairic/clef* over chat ingress',
+        'Enforces streamed JSON/binary/multipart byte budgets: Cloudflare 16 MiB, Makers 1 MiB, ESA 16 MiB / 4 fetches / 9s TTFB / 115s total',
       ],
       limitations: [
-        'Does not implement /v1/responses, image generation/editing, or audio TTS/STT',
+        'Pre-flight rejects unsupported params with 400 (CF /v1/responses streaming, CF image n>1/url/mask, Aura speed!=1, HTTP POST on deepgram/flux)',
         'modelMap is not an access-control allowlist; timeouts and 5xx errors never trigger duplicate retries',
       ],
       params: [
@@ -356,7 +356,7 @@ export const apiSpecEn: ApiCatalogSpec = {
       relatedLink: '/en/docs/contracts',
       relatedLabel: 'Inspect validateProviderBaseUrl rules',
       capabilities: ['Masks upstream secrets in listings and enforces public HTTPS SSRF rules on custom endpoints'],
-      limitations: ['10,000 Neurons counter & 65 preset aliases are cached discovery UI helpers, not billing blockers'],
+      limitations: ['The 48 presets seed the model map. The dashboard caches usage for five minutes and displays a reference allowance of 10,000 Neurons.'],
       params: [{ name: 'baseUrl', location: 'body', type: 'public HTTPS URL', required: false, description: 'Blocks private IPv4/IPv6 ranges, .local/.internal, userinfo, queries, and fragments.' }],
       responses: [{ status: '200 OK / 429 Lockout', tone: 'ok', summary: 'Masked accounts or explicit lockout error' }],
       examples: [{ label: 'curl', lang: 'sh', code: `curl -sS "{{BASE_URL}}/api/auth/status"` }],

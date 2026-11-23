@@ -11,9 +11,9 @@ import { apiSpecZh } from '../.vitepress/data/api-spec'
 
 <ApiExplorer :spec="apiSpecZh">
 
-### OpenAI 兼容多端点 (`/v1/chat/completions` / `/v1/embeddings` / `/v1/models`) {#openai-ingress}
+### OpenAI 兼容与专用任务端口 (`/v1/chat/completions` / `/v1/responses` / `/v1/images/*` / `/v1/audio/*` / `/v1/ai/run`) {#openai-ingress}
 
-按 `upstream:<id>:<model>` 与 65 条别名路由，在 `401/403/404/429` 上有限切号最多 3 次，不含 `/v1/responses` 与音视频生成。
+按 `upstream:<id>:<model>` 与 48 条别名路由，覆盖 Responses、图像生成/编辑、音频 TTS/ASR/WebSocket、重排、翻译、分类、System One 与 Moondream 视觉端口；仅在 `401/403/404/429` 上有限切号最多 3 次。
 
 ### Anthropic Messages 协议适配与严格预检 (`POST /v1/messages`) {#anthropic-messages}
 

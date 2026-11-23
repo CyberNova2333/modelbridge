@@ -50,11 +50,46 @@ function triggerToast(message, showUndo = false, duration = 6500) {
   }, duration);
 }
 
+function getStorage(kind) {
+  try {
+    if (typeof window === "undefined") return null;
+    return kind === "session" ? window.sessionStorage : window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+function readStorage(kind, key) {
+  try {
+    return getStorage(kind)?.getItem(key) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function writeStorage(kind, key, value) {
+  try {
+    getStorage(kind)?.setItem(key, value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function removeStorage(kind, key) {
+  try {
+    getStorage(kind)?.removeItem(key);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function evaluateRouteMode(isUserNavigation = false) {
   if (typeof window === "undefined") return;
-  const manual = localStorage.getItem(STORAGE_KEY_MANUAL);
+  const manual = readStorage("local", STORAGE_KEY_MANUAL);
   const autoDisabled =
-    localStorage.getItem(STORAGE_KEY_AUTO_DISABLED) === "true";
+    readStorage("local", STORAGE_KEY_AUTO_DISABLED) === "true";
 
   if (manual === "on") {
     applyMode(true);
@@ -86,9 +121,9 @@ function evaluateRouteMode(isUserNavigation = false) {
       // 若当前从官网进入文档部分，或首次进入文档，弹出 Toast
       if (
         isUserNavigation ||
-        !sessionStorage.getItem("cbnv_serious_toast_shown")
+        !readStorage("session", "cbnv_serious_toast_shown")
       ) {
-        sessionStorage.setItem("cbnv_serious_toast_shown", "true");
+        writeStorage("session", "cbnv_serious_toast_shown", "true");
         triggerToast("检测到您正在读文档，已为您减少界面干扰。", true, 7000);
       }
     } else {
@@ -99,8 +134,8 @@ function evaluateRouteMode(isUserNavigation = false) {
 
 function undoSerious() {
   // 点击撤销：所有项目文档站都不会自动进入简约模式
-  localStorage.setItem(STORAGE_KEY_AUTO_DISABLED, "true");
-  localStorage.removeItem(STORAGE_KEY_MANUAL);
+  writeStorage("local", STORAGE_KEY_AUTO_DISABLED, "true");
+  removeStorage("local", STORAGE_KEY_MANUAL);
   applyMode(false);
   triggerToast("已撤销简约模式，后续阅读文档将默认保持质感呈现。", false, 4500);
 }
@@ -108,7 +143,7 @@ function undoSerious() {
 function toggleManual() {
   const next = !isSeriousMode.value;
   applyMode(next);
-  localStorage.setItem(STORAGE_KEY_MANUAL, next ? "on" : "off");
+  writeStorage("local", STORAGE_KEY_MANUAL, next ? "on" : "off");
   if (next) {
     triggerToast("已切换为简约模式，界面已精简为克制阅读风格。", false, 4500);
   } else {
@@ -127,7 +162,7 @@ watch(
   () => route.path,
   (newPath) => {
     evaluateRouteMode(true);
-    syncLanguageOnRoute(newPath);
+    syncLanguageOnRoute(newPath, site.value?.base || '/');
   }
 );
 </script>
@@ -299,13 +334,12 @@ watch(
             </span>
             <span class="cbnv-serious-toast__message">
               {{ toastMessage }}
-              <a
+              <button
                 v-if="hasUndoAction"
-                href="javascript:void(0)"
+                type="button"
                 class="cbnv-serious-toast__undo"
-                @click.prevent="undoSerious"
-                >点击撤销</a
-              >
+                @click="undoSerious"
+              >点击撤销</button>
             </span>
           </div>
           <button

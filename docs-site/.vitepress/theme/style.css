@@ -1610,6 +1610,11 @@ body {
   font-size: 13.5px;
 }
 .cbnv-serious-toast__undo {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
   color: var(--vp-c-brand-1) !important;
   font-weight: 600;
   text-decoration: underline !important;

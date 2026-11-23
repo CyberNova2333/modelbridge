@@ -30,6 +30,28 @@ export function isEnglishPath(path: string): boolean {
   return path === '/en' || path === '/en/' || path.startsWith('/en/');
 }
 
+function stripLeadingSlashes(value: string): string {
+  return value.replace(/^[/\\]+/, '');
+}
+
+function normalizeBase(base: string = '/'): string {
+  const cleanBase = base.replace(/^[/\\]+|[/\\]+$/g, '');
+  return cleanBase ? '/' + cleanBase + '/' : '/';
+}
+
+function toRelativePath(currentPath: string, normalizedBase: string): string {
+  let relPath = currentPath;
+  if (currentPath.startsWith(normalizedBase)) {
+    relPath = '/' + currentPath.slice(normalizedBase.length);
+  } else {
+    const baseWithoutTrailingSlash = normalizedBase.slice(0, -1);
+    if (baseWithoutTrailingSlash && currentPath === baseWithoutTrailingSlash) {
+      relPath = '/';
+    }
+  }
+  return '/' + stripLeadingSlashes(relPath);
+}
+
 /**
  * 将相对路径在中文路径与英文路径之间转换。
  */
@@ -38,16 +60,8 @@ export function getTargetRedirectUrl(
   currentPath: string,
   base: string = '/'
 ): string | null {
-  const normalizedBase = base.startsWith('/')
-    ? base.endsWith('/')
-      ? base
-      : base + '/'
-    : '/' + base + '/';
-
-  let relPath = currentPath;
-  if (currentPath.startsWith(normalizedBase)) {
-    relPath = '/' + currentPath.slice(normalizedBase.length);
-  }
+  const normalizedBase = normalizeBase(base);
+  const relPath = toRelativePath(currentPath, normalizedBase);
 
   const isEn = isEnglishPath(relPath);
   let targetRelPath = relPath;
@@ -56,8 +70,8 @@ export function getTargetRedirectUrl(
     if (relPath === '/' || relPath === '/index.html' || relPath === '') {
       targetRelPath = '/en/';
     } else {
-      targetRelPath =
-        '/en' + (relPath.startsWith('/') ? relPath : '/' + relPath);
+      const trimmed = stripLeadingSlashes(relPath);
+      targetRelPath = trimmed ? '/en/' + trimmed : '/en/';
     }
   } else if (targetLang === 'zh' && isEn) {
     if (
@@ -67,12 +81,16 @@ export function getTargetRedirectUrl(
     ) {
       targetRelPath = '/';
     } else {
-      targetRelPath = relPath.replace(/^\/en(\/|$)/, '/');
-      if (!targetRelPath) targetRelPath = '/';
+      const stripped = stripLeadingSlashes(
+        relPath.replace(/^\/en(\/|$)/, '/')
+      );
+      targetRelPath = stripped ? '/' + stripped : '/';
     }
   } else {
     return null; // 无需重定向
   }
+
+  targetRelPath = '/' + stripLeadingSlashes(targetRelPath);
 
   const basePrefix = normalizedBase.slice(0, -1);
   const search = typeof window !== 'undefined' ? window.location.search : '';
@@ -99,7 +117,11 @@ export function checkAndApplyLanguageRedirect(base: string = '/'): boolean {
     const currentPath = window.location.pathname;
     const redirectUrl = getTargetRedirectUrl(targetLang, currentPath, base);
     if (redirectUrl && redirectUrl !== currentPath) {
-      window.location.replace(redirectUrl);
+      const resolved = new URL(redirectUrl, window.location.origin);
+      if (resolved.origin !== window.location.origin) {
+        return false;
+      }
+      window.location.replace(resolved.href);
       return true;
     }
   } catch {
@@ -126,7 +148,7 @@ export function setupLanguageSwitcherListener(): void {
       if (!link) return;
 
       const inTranslationMenu = !!link.closest(
-        '.VPNavBarTranslations, .VPNavScreenTranslations, .VPNavBarMenuLink, .VPNavScreenMenuLink'
+        '.VPNavBarTranslations, .VPNavScreenTranslations'
       );
       const hreflang = (
         link.getAttribute('hreflang') ||
@@ -163,14 +185,20 @@ export function setupLanguageSwitcherListener(): void {
 /**
  * 路由变化时，若用户发生了跨语言分区跳转，同步更新本地偏好。
  */
-export function syncLanguageOnRoute(currentPath: string): void {
-  if (typeof window === 'undefined') return;
+export function syncLanguageOnRoute(
+  currentPath: string,
+  base: string = '/'
+): 'en' | 'zh' | null {
+  if (typeof window === 'undefined') return null;
   try {
-    const isEn = isEnglishPath(currentPath);
-    const expectedLang = isEn ? 'en' : 'zh';
+    const relPath = toRelativePath(currentPath, normalizeBase(base));
+    const isEn = isEnglishPath(relPath);
+    const expectedLang: 'en' | 'zh' = isEn ? 'en' : 'zh';
     const saved = localStorage.getItem(STORAGE_KEY_USER_LANG);
     if (saved !== expectedLang) {
       localStorage.setItem(STORAGE_KEY_USER_LANG, expectedLang);
     }
+    return expectedLang;
   } catch {}
+  return null;
 }

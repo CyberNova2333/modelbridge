@@ -173,15 +173,72 @@ export function setupAppearanceToggle() {
     for (const button of buttons()) bind(button)
   }
 
+  let navObserver: MutationObserver | undefined
+  let observedRoot: Node | undefined
+
+  function observeTarget(): Node {
+    return (
+      document.querySelector('.VPNav') ??
+      document.getElementById('app') ??
+      document.body ??
+      document.documentElement
+    )
+  }
+
+  function handleNavMutations(mutations: MutationRecord[]) {
+    for (const mutation of mutations) {
+      for (const node of mutation.addedNodes) {
+        if (!(node instanceof Element)) continue
+        if (node.classList.contains('adv-appearance-host')) continue
+        if (node.matches('button.VPSwitch')) {
+          bind(node as HTMLButtonElement)
+          continue
+        }
+        for (const button of node.querySelectorAll<HTMLButtonElement>('button.VPSwitch')) {
+          bind(button)
+        }
+      }
+    }
+    const navRoot = document.querySelector('.VPNav')
+    if (navRoot && observedRoot !== navRoot && navObserver) {
+      navObserver.disconnect()
+      observedRoot = navRoot
+      navObserver.observe(navRoot, { childList: true, subtree: true })
+    }
+  }
+
+  function ensureNavObserver() {
+    const target = observeTarget()
+    if (observedRoot === target && navObserver) return
+    navObserver?.disconnect()
+    observedRoot = target
+    navObserver = new MutationObserver(handleNavMutations)
+    navObserver.observe(target, { childList: true, subtree: true })
+  }
+
   bindAll()
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindAll, { once: true })
-  new MutationObserver(bindAll).observe(document.documentElement, { childList: true, subtree: true })
+  ensureNavObserver()
+  if (document.readyState === 'loading') {
+    document.addEventListener(
+      'DOMContentLoaded',
+      () => {
+        bindAll()
+        ensureNavObserver()
+      },
+      { once: true },
+    )
+  }
+
+  let lastDark = isDark()
   new MutationObserver(() => {
+    const dark = isDark()
+    if (dark === lastDark) return
+    lastDark = dark
     for (const button of buttons()) {
       const shadow = bindings.get(button)
       const scene = shadow?.querySelector<HTMLElement>('.scene')
-      scene?.classList.toggle('is-night', isDark())
-      scene?.classList.toggle('is-day', !isDark())
+      scene?.classList.toggle('is-night', dark)
+      scene?.classList.toggle('is-day', !dark)
     }
   }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
 }

@@ -10,11 +10,11 @@ This page is an English translation of the [authoritative Chinese deployment doc
 
 | Area | Implemented Behavior | Explicit Boundaries |
 | :--- | :--- | :--- |
-| **OpenAI Ingress** | `GET /v1/models`, `POST /v1/chat/completions`, `POST /v1/completions`, `POST /v1/embeddings` | Does not implement `/v1/responses`, image generation/editing, or audio TTS/STT endpoints |
-| **Anthropic Ingress** | `POST /v1/messages` (with tool calling and SSE delta translation) | Rejects unrepresentable cross-protocol parameters pre-flight instead of silently dropping them |
-| **Gemini Ingress** | `/v1beta/models/<id>:*` and `/v1/models/<id>:*` (`:generateContent`, `:streamGenerateContent`, `:embedContent`, `:batchEmbedContents`) | `:countTokens` returns `501`; no exact cross-provider token counting |
+| **OpenAI & Task Endpoints** | `GET /v1/models`, `POST /v1/chat/completions`, `POST /v1/completions`, `POST /v1/responses`, `POST /v1/embeddings`, `POST /v1/images/{generations,edits}`, `POST /v1/audio/{speech,transcriptions,translations,turn-detection}`, `WS /v1/audio/realtime`, `/v1/rerank`, `/v1/translations`, `/v1/classifications`, `/v1/extractions`, `/v1/decisions`, `/v1/vision`, `/v1/ai/run` | Pre-flight `400` on unsupported params (CF `/v1/responses` streaming, CF image `url`/`n>1`/`mask`, Aura `speed!=1`); non-chat CF models sent to chat return `400` naming the proper route |
+| **Anthropic Ingress** | `POST /v1/messages` (with tool calling, `moondream3.1-9B-A2B` vision, and SSE delta translation) | Rejects unrepresentable cross-protocol parameters pre-flight instead of silently dropping them |
+| **Gemini Ingress** | `/v1beta/models/<id>:*` and `/v1/models/<id>:*` (`:generateContent`, `:streamGenerateContent` incl. `moondream`, `:embedContent`, `:batchEmbedContents`) | `:countTokens` returns `501`; no exact cross-provider token counting |
 | **State Authority** | Self-hosted SQLite (WAL + `BEGIN IMMEDIATE`) or Cloudflare `AppConfigStore` DO | Single authority per deployment; no dual-write or silent runtime fallback |
-| **Presets & Reference Usage** | `cloudflare-model-map.json` (65 `@cf/...` aliases) + 5-minute cached Neurons indicator | Discovery and display helpers only; not a hard server-side billing cap |
+| **Presets & Reference Usage** | `cloudflare-model-map.json` (48 `@cf/...` aliases) + 5-minute cached Neurons indicator | Discovery and display helpers only; not a hard server-side billing cap |
 
 > Want interactive schemas and runnable requests for OpenAI, Anthropic, Gemini, `/api/*`, and `/_modelbridge/state`? Jump to the [API & Component Reference](/en/api-reference/).
 
@@ -64,7 +64,7 @@ pnpm run start:state
 The root `_worker.js` + `wrangler.toml` setup (`name = "aigateway"`, `compatibility_date = "2026-06-30"`, `compatibility_flags = ["global_fetch_strictly_public", "enable_request_signal"]`, `observability.redact_query_string = true`) runs natively with:
 - **`CONFIG_STORE` -> `AppConfigStore`**: SQLite-backed Durable Object (`new_sqlite_classes`, singleton name `app-config-v1`). `KV` is read at most once on initial DO bootstrap.
 - **Cloudflare Pages**: When binding a DO exported by an external Worker, explicitly add `script_name` under `durable_objects.bindings` in your Pages `wrangler.toml`.
-- **`cloudflare-model-map.json`**: Provides 65 default `@cf/...` model aliases aligned with `DEFAULT_MODEL_MAP` in `_worker.js`.
+- **`cloudflare-model-map.json`**: Provides 48 active free-quota `@cf/...` model aliases aligned with `DEFAULT_MODEL_MAP` in `_worker.js`.
 
 ## Environment Variables & Secrets Matrix
 

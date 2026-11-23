@@ -39,13 +39,15 @@
   "highlights": {
     "zh": [
       "提供 OpenAI、Anthropic 与 Gemini 三种常见接口格式的请求转换，尽量保留工具调用与思考字段",
+      "提供 Responses、图像生成与编辑、语音合成与识别、向量和重排序接口，按目标模型校验请求",
       "状态存储可选用 Cloudflare Durable Objects 或自建的 Node.js 24 + SQLite 服务，并提供多平台打包脚本",
       "带一个简单的网页管理面板，用于配置上游账号轮询、模型别名映射与配额统计"
     ],
     "en": [
       "Translates between OpenAI, Anthropic, and Gemini API formats while preserving tool calls and thinking fields",
+      "Routes Responses, image generation and editing, speech synthesis and transcription, embeddings, and reranking to compatible models",
       "Works with either Cloudflare Durable Objects or a self-hosted Node.js 24 + SQLite state service",
-      "Includes a web admin panel for configuring upstream key rotation, model aliases, and usage limits"
+      "Includes a web admin panel for managing upstream accounts and model aliases and viewing usage estimates"
     ]
   },
   "quickStart": [
@@ -64,5 +66,5 @@
   "additionalTermsConsent": {
     "CyberNova": true
   },
-  "updatedAt": "2026-11-17"
+  "updatedAt": "2026-11-21"
 }

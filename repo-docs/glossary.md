@@ -29,5 +29,7 @@
 | 环境账号集合 | `ANTIGRAVITY_ACCOUNTS` Secret 中的 Antigravity JSON 账号数组；与后台账号共同参与选择，但不导入后台编辑列表 | [环境账号格式](modules/upstream-and-quota.md) |
 | 免费额度与硬预算 | 前者是映射及面板的参考口径，后者需强制阻止超支；当前网关没有将两者等同 | [配额边界](modules/upstream-and-quota.md) |
 | 模拟上游验证 | 本地测试控制模型响应；部分状态测试使用真实 SQLite/HTTP，仍不证明云平台、真实账号或实际计费停止 | [验证记录](change-log.md) |
+| System One（`clairic`、`clef*`） | Cloudflare 结构化任务模型。Clairic 按调用方提供的字段抽取信息，Clef 系列按问题和条件返回判断结果。 | [专用任务入口](modules/routing-and-protocols.md#客户端接口和上游能力) |
+| Moondream（`moondream3.1-9B-A2B`） | 视觉模型，支持问答、描述、定位和检测。问答与描述还支持流式返回。 | [视觉接口与聊天适配](modules/routing-and-protocols.md#客户端接口和上游能力) |
 
 证据状态：除特别标注外，本页基于当前源码已确认。

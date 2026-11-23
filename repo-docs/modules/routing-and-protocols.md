@@ -34,15 +34,28 @@
 | 客户端入口 | 当前作用与主要限制 |
 | --- | --- |
 | `GET /v1/models` | OpenAI 形状的模型目录 |
-| `POST /v1/chat/completions` | 普通或流式聊天；按目标进行协议转换 |
+| `POST /v1/chat/completions` | 普通或流式聊天；按目标进行协议转换；适配 `moondream3.1-9B-A2B` 与 `clairic`/`clef*`（含 `fields`/`questions`）；其他非聊天 CF 任务模型在调用前以 400 拒绝并提示专用端点 |
 | `POST /v1/completions` | 旧文本补全接口，接受字符串 `prompt` |
+| `POST /v1/responses` | OpenAI Responses API；Cloudflare 上游仅允许 `@cf/openai/gpt-oss-120b`/`20b` 且必须 `stream: false`；`openai` 上游支持流式与非流式透传 |
 | `POST /v1/messages` | Anthropic Messages；原生 Anthropic 路由保留其消息与流事件语义 |
-| `POST /v1/embeddings` | 向量接口；仅支持 Cloudflare、OpenAI 与 Gemini 上游，目标能力仍受模型限制 |
-| `/v1beta/models` 或 `/v1/models/{model}` 系列 | Gemini 模型目录、单项查询、`generateContent`、`streamGenerateContent`、`embedContent`、`batchEmbedContents`；`countTokens` 返回 501 |
+| `POST /v1/embeddings` | 向量接口；仅支持 Cloudflare、OpenAI 与 Gemini 上游，目标能力仍受模型限制；`@cf/google/embeddinggemma-2` 额外支持 `messages` 多模态嵌入 |
+| `POST /v1/images/generations` 与 `edits` | 图像生成/编辑；Cloudflare `flux-1-schnell`/`lucid-origin`/`phoenix-1.0` 走 JSON（含二进制 JPEG 包装）且拒绝编辑/`mask`；`flux-2-dev`/`klein-4b`/`klein-9b` 走 `multipart/form-data` 支持最多 4 张 `input_image_0..3`；同步透传 `openai` 上游 |
+| `POST /v1/audio/speech` | TTS 语音合成；`@cf/deepgram/aura-1`/`aura-2-en`/`aura-2-es` 校验各自允许的 speaker（含标准 OpenAI voice 别名映射）与格式，禁用 `speed !== 1`；同步透传 `openai` 上游 |
+| `POST /v1/audio/transcriptions`、`translations` 与 `WS /v1/audio/realtime` | ASR 与语音翻译；支持 `whisper`（uint8 数组、禁用语种/translate）、`whisper-large-v3-turbo`（base64 + translate）、`nova-3`（原始二进制/WS）与 `flux`（强制 `Upgrade: websocket` 101 升级）；同步透传 `openai` 上游 |
+| `POST /v1/audio/turn-detection` | Pipecat `@cf/pipecat-ai/smart-turn-v2` 话轮结束检测，校验 `dtype`（`uint8`/`float32`/`float64`） |
+| `POST /v1/rerank` | `@cf/baai/bge-reranker-base` 重排序 |
+| `POST /v1/translations`（`/v1/translate`） | 翻译模型 `m2m100-1.2b`（单句字符串）与 `indictrans2-en-indic-1B`（34 种 Indic 脚本码校验） |
+| `POST /v1/classifications`（`/v1/classify`） | `@cf/huggingface/distilbert-sst-2-int8` 情感分类、`@cf/microsoft/resnet-50` 图像分类与 `smart-turn-v2` |
+| `POST /v1/extractions`、`decisions`、`vision` 与 `/v1/ai/run` | Cloudflare System One（`clairic` `fields`、`clef*` `noul/choice/score` 问题，禁远程媒体 URL）、`moondream3.1-9B-A2B`（`query/caption/point/detect`）及统一前置校验入口 `/v1/ai/run` |
+| `/v1beta/models` 或 `/v1/models/{model}` 系列 | Gemini 模型目录、单项查询、`generateContent`、`streamGenerateContent`（含 `moondream3.1-9B-A2B` 视觉适配）、`embedContent`、`batchEmbedContents`；`countTokens` 返回 501；其余非生成类模型（如 `clairic`、`clef*` 等）报告空方法列表 |
 
-Gemini 路径的操作通过 `:{action}` 后缀选择。流式生成支持 SSE 或 JSON 数组形式；具体可复制请求、调用密钥请求头及部署步骤见[根 README](../../README.md)。当前没有 `/v1/responses` 实现，模型目录也不是所有供应商 API 的透传入口。
+Gemini 路径的操作通过 `:{action}` 后缀选择。流式生成支持 SSE 或 JSON 数组形式；具体可复制请求、调用密钥请求头及部署步骤见[根 README](../../README.md)。二进制与 `multipart/form-data` 请求体同样按实际流式读取字节计数，受 `API_JSON_LIMIT`（16 MiB）与 `EdgeOne Makers` 注入的 `1 MiB` 单请求上限约束，超限返回 413；所有新增专用端口复用共享 `runWithAccountFailover`，仅在 `401/403/404/429` 时最多尝试 3 个匹配账号，不因 5xx 或畸形 200 响应重复生成。
 
 ## 不能实现的约束在调用前拒绝
+
+例如，使用预设别名 `qwen3-embedding-0.6b` 向 `/v1/ai/run` 提交 `input` 会返回向量，向聊天端口发送相同模型名会收到 400 和 `/v1/embeddings` 提示。统一入口对 JSON、multipart 和原始音频都检查 Cloudflare 目标。其他 OpenAI 兼容账号可通过 `/v1/audio/transcriptions` 提交原始音频，网关保留上传的媒体类型。
+
+实时识别使用 GET WebSocket 握手。网关收到上游 101 和套接字后交接连接。普通 2xx 握手响应会返回 502。Moondream 聊天流在完成事件前断开时返回流内错误。OpenAI Responses 流保留客户端请求的模型别名，收到 `response.failed` 时保留事件类型、脱敏错误并结束转发。
 
 例如 Gemini 请求同时给出 `max_output_tokens: 1` 和 `maxOutputTokens: 2`，别名冲突会返回 400；相同值可归一化。归一化只进入协议配置和 Schema 节点，不重写 Schema 中 `default`、`enum` 或示例对象的字面量。
 
@@ -56,9 +69,9 @@ Gemini 路径的操作通过 `:{action}` 后缀选择。流式生成支持 SSE �
 | Anthropic 目标无法表达的采样或输出要求 | 例如 `seed`、对数概率请求、部分结构化输出形状会明确拒绝 |
 | Gemini 向量任务或截断选项 | 只在能表达的 Gemini 上游使用；其他上游不静默丢弃。批量请求的归一化配置必须一致 |
 
-向量请求兼容新 `embedContentConfig` 与旧顶层配置；支持的选项是 `taskType`、`title`、`outputDimensionality`、`autoTruncate`、`documentOcr`、`audioTrackExtraction`，及实现中相应的 snake_case 别名。重复配置冲突、类型错误或标题缺少文档检索任务会返回 400。维度也可使用 `dimensions`；这不代表所有上游模型都支持降维。
+向量请求兼容新 `embedContentConfig` 与旧顶层配置；支持的选项是 `taskType`、`title`、`outputDimensionality`、`autoTruncate`、`documentOcr`、`audioTrackExtraction`，及实现中相应的 snake_case 别名。重复配置冲突、类型错误或标题缺少文档检索任务会返回 400。维度也可使用 `dimensions`；这不代表所有上游模型都支持降维。针对 `@cf/google/embeddinggemma-2`，支持在 `/v1/embeddings` 传入文本/token 数组 `input` 或多模态 `messages`（及 Gemini `:embedContent`/`:batchEmbedContents` 中的 `inlineData` image/video/audio base64 数据），同时将 `dimensions` 限制在 `128`、`256`、`512`、`768`，禁止同时传 `input` 与 `messages`、远程媒体 URL 或将多模态内容发往其他向量模型。
 
-[约束与别名实现](../../_worker.js)可定位 `normalizeGeminiRequestFields / rejectUnsupportedGeminiSafetySettings / validateToolStrictness / rejectAnthropicProviderTools / normalizeEmbeddingOptions`；[协议边界回归](../../tests/review-protocol-round2.test.mjs)和[向量配置回归](../../tests/review-account-embedding-round2.test.mjs)检查拒绝发生在上游工作之前。
+[约束与别名实现](../../_worker.js)可定位 `normalizeGeminiRequestFields / rejectUnsupportedGeminiSafetySettings / validateToolStrictness / rejectAnthropicProviderTools / normalizeEmbeddingOptions / normalizeMultimodalEmbeddingMessages`；[协议边界回归](../../tests/review-protocol-round2.test.mjs)和[向量配置回归](../../tests/review-account-embedding-round2.test.mjs)检查拒绝发生在上游工作之前。
 
 ## 历史信息必须与可见结果一致
 

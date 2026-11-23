@@ -6,11 +6,11 @@
 
 | 能力维度 | 当前实现 | 明确不提供的能力 / 注意事项 |
 | :--- | :--- | :--- |
-| **OpenAI 入口** | `GET /v1/models`、`POST /v1/chat/completions`、`POST /v1/completions`、`POST /v1/embeddings` | 不实现 `/v1/responses`，不实现图像生成/编辑或音频 TTS/STT 接口 |
-| **Anthropic 入口** | `POST /v1/messages`（支持工具调用与流式增量转换） | 不接收无对应目标映射的私有 Beta 语义并伪装成功 |
-| **Gemini 入口** | `/v1beta/models/<id>:*` 与 `/v1/models/<id>:*`（`:generateContent`、`:streamGenerateContent`、`:embedContent`、`:batchEmbedContents`） | `:countTokens` 返回 `501`，不提供跨供应商精确 token 计数 |
+| **OpenAI 与任务端口入口** | `GET /v1/models`、`POST /v1/chat/completions`、`POST /v1/completions`、`POST /v1/responses`、`POST /v1/embeddings`、`POST /v1/images/{generations,edits}`、`POST /v1/audio/{speech,transcriptions,translations,turn-detection}`、`WS /v1/audio/realtime`、`/v1/rerank`、`/v1/translations`、`/v1/classifications`、`/v1/extractions`、`/v1/decisions`、`/v1/vision`、`/v1/ai/run` | 前置拒绝不兼容参数（如 CF `/v1/responses` 流式、CF 图像 `url`/`n>1`/`mask`、Aura `speed≠1`）；非聊天 CF 模型发送至聊天端口在调用前返回 `400` |
+| **Anthropic 入口** | `POST /v1/messages`（支持工具调用、`moondream3.1-9B-A2B` 视觉与流式增量转换） | 不接收无对应目标映射的私有 Beta 语义并伪装成功 |
+| **Gemini 入口** | `/v1beta/models/<id>:*` 与 `/v1/models/<id>:*`（`:generateContent`、`:streamGenerateContent` 含 `moondream`、`:embedContent`、`:batchEmbedContents`） | `:countTokens` 返回 `501`，不提供跨供应商精确 token 计数 |
 | **配置与权威** | 自建 SQLite（WAL + `BEGIN IMMEDIATE`）或 Cloudflare `AppConfigStore` DO | 单一配置权威，不在 DO 与远程状态之间做双写或运行时静默降级 |
-| **免费模型预设与额度展示** | `cloudflare-model-map.json`（65 条 `@cf/...` 别名）与 5 分钟缓存参考计数器 | 别名表与控制台 10,000 Neurons 参考展示不做服务端强制消费拦截 |
+| **免费模型预设与额度展示** | `cloudflare-model-map.json`（48 条 `@cf/...` 别名）与 5 分钟缓存参考计数器 | 别名表与控制台 10,000 Neurons 参考展示不做服务端强制消费拦截 |
 
 > 需交互式查阅 OpenAI / Anthropic / Gemini 全协议路由、`/api/*` 管理端点与 `/_modelbridge/state` RPC？可直接使用 [API 与组件参考](/api-reference/)。
 
@@ -67,7 +67,7 @@ pnpm run start:state
 - **默认 Wrangler 配置**：`name = "aigateway"`、`main = "_worker.js"`、`compatibility_date = "2026-06-30"`、`compatibility_flags = ["global_fetch_strictly_public", "enable_request_signal"]`，并启用 `observability.redact_query_string = true`。
 - **Durable Object 与 KV**：`CONFIG_STORE` 绑定到 SQLite-backed Durable Object 类 `AppConfigStore`（`new_sqlite_classes`，唯一实例名称 `app-config-v1`）。`KV` 仅在 DO 首次初始化且尚无配置时触发一次性迁移；如无需迁移旧 KV 数据，也需保留配置完整性校验规则。
 - **Cloudflare Pages 兼容**：若以 Cloudflare Pages Functions/Advanced Mode 引用外部 Worker 定义的 `AppConfigStore` DO，必须在 Pages 的 `wrangler.toml` 中为 `durable_objects.bindings` 显式补充 `script_name`。
-- **65 条预设别名**：`cloudflare-model-map.json` 与 `_worker.js` 内的 `DEFAULT_MODEL_MAP` 保持一致（可通过管理后台 `/api/settings` 覆盖或追加映射），包含 65 条常见 `@cf/...` 免费额度模型别名。
+- **48 条预设别名**：`cloudflare-model-map.json` 与 `_worker.js` 内的 `DEFAULT_MODEL_MAP` 保持一致（可通过管理后台 `/api/settings` 覆盖或追加映射），包含 48 条当前活跃的 `@cf/...` 免费额度模型别名。
 
 ## 环境变量与 Secret 矩阵
 

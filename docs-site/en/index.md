@@ -20,12 +20,12 @@ hero:
       link: /en/docs/architecture
 
 features:
-  - title: Cross-Protocol Translation
-    details: Serves /v1/chat/completions, /v1/completions, /v1/embeddings, /v1/messages, and /v1beta/models/* while preserving tool calls, strict mode, and signed thinking replay metadata.
+  - title: Cross-Protocol & Full Task Endpoints
+    details: Serves /v1/chat/completions, /v1/completions, /v1/responses, /v1/embeddings, /v1/images/*, /v1/audio/*, /v1/rerank, /v1/translations, /v1/classifications, /v1/extractions, /v1/decisions, /v1/vision, /v1/ai/run, /v1/messages, and /v1beta/models/* with strict pre-flight validation.
   - title: Single State Authority
     details: Isolates admin passwords, client apiKeys, upstream credentials, and MODELBRIDGE_STATE_TOKEN across self-hosted SQLite (WAL) transactions or compatibility AppConfigStore DO.
   - title: Platform Budgets & Bounded Failover
-    details: Enforces Cloudflare (16 MiB), Makers (1 MiB), and ESA (4 subrequests / 9s first byte / 115s total) budgets; fails over across at most 3 accounts only on 401/403/404/429.
+    details: Enforces Cloudflare (16 MiB), Makers (1 MiB), and ESA (4 subrequests / 9s first byte / 115s total) budgets across JSON, binary, and multipart streams; fails over across at most 3 accounts only on 401/403/404/429.
 ---
 
 ::: warning AI Translation Notice
@@ -35,14 +35,14 @@ This site and documentation have been translated by an AI language model. In cas
 ## Capabilities & Explicit Limits
 
 ::: info What ModelBridge Delivers
-- **Three-Protocol Ingress & Pre-Flight Checks**: Exposes OpenAI (`/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`, `/v1/models`), Anthropic `/v1/messages`, and Gemini `/v1beta/models/*` while preserving tool strictness and signed thinking replay metadata.
+- **Three-Protocol Ingress & 48-Model Endpoint Coverage**: Exposes OpenAI (`/v1/chat/completions`, `/v1/completions`, `/v1/responses`, `/v1/embeddings`, `/v1/images/{generations,edits}`, `/v1/audio/{speech,transcriptions,translations,realtime,turn-detection}`, `/v1/models`), task endpoints (`/v1/rerank`, `/v1/translations`, `/v1/classifications`, `/v1/extractions`, `/v1/decisions`, `/v1/vision`, `/v1/ai/run`), Anthropic `/v1/messages`, and Gemini `/v1beta/models/*`.
 - **Four-Domain Secret Isolation & Single Authority**: Separates `ADMIN_PASSWORD`, `apiKeys`, upstream creds, and `MODELBRIDGE_STATE_TOKEN` across WAL SQLite or `AppConfigStore` DO, supporting explicit `upstream:<id>:<model>` pinning.
-- **Platform Budget Injection & SSRF Guards**: Emits 6 platform bundles (Cloudflare `16 MiB`, Makers `1 MiB`, ESA `4`-fetch limit) and validates custom upstream `baseUrl` values via public HTTPS checks.
+- **Platform Budget Injection & SSRF Guards**: Emits 6 platform bundles (Cloudflare `16 MiB`, Makers `1 MiB`, ESA `4`-fetch limit) and enforces SSRF/remote-URL checks across upstream `baseUrl`, `clairic`/`clef*`, and `moondream`.
 :::
 
 ::: warning Explicit Non-Goals & Hard Boundaries
-- **Explicitly Omitted Surfaces**: Does not implement `/v1/responses` or image/audio media generation; Gemini `:countTokens` always returns `501`.
-- **Advisory Discovery & No Blind 5xx Retries**: The 65-alias map and Neurons indicator are non-enforcing helpers; timeouts and `5xx` errors never fail over across accounts to avoid duplicate billing.
+- **Strict Parameter Rejection**: Rejects unsupported combinations pre-flight (CF `/v1/responses` streaming, CF `response_format=url`/`n>1`/`mask`, Aura `speed!=1`); Gemini `:countTokens` always returns `501`, and non-chat task models sent to `/v1/chat/completions` return `400` naming the proper endpoint.
+- **Advisory Discovery & No Blind 5xx Retries**: The 48-alias map and Neurons indicator are non-enforcing helpers; timeouts and `5xx` errors never fail over across accounts to avoid duplicate billing.
 - **No Dual-Write State Fallback**: Never dual-writes between self-hosted SQLite and native DO; EdgeOne Makers enforces a strict `1 MiB` request cap.
 :::
 

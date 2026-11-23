@@ -97,7 +97,12 @@ function selectItem(item: ApiItemSpec, updateHash = true) {
 
 function syncFromHash() {
   if (typeof window === 'undefined') return
-  const raw = decodeURIComponent(window.location.hash.replace(/^#/, ''))
+  let raw = ''
+  try {
+    raw = decodeURIComponent(window.location.hash.replace(/^#/, ''))
+  } catch {
+    return
+  }
   if (!raw) return
   const match = props.spec.items.find((item) => item.id === raw)
   if (match) {

@@ -248,3 +248,46 @@ Synced through 7dfba0f1a7890b983cbe39f399383f3aa18a3b8f；本节对应该基线�
 
 Synced through 60592ed6f79b1739448c4fc544436a6a0dc9d01e。
 
+## 2026-11-18 Cloudflare 免费模型预设清理与 `@cf/google/embeddinggemma-2` 接入（Synced through `d8a38ed`）
+
+对照 Cloudflare Workers AI 当前官方目录与计划下线清单，更新模型预设、诊断探针、多模态嵌入适配器及对应测试与文档：
+
+- **预设映射同步为 48 条活跃免费模型**：从 `_worker.js`（`DEFAULT_MODEL_MAP`）与 `cloudflare-model-map.json` 移除 18 个将于 2026-11-20 下线的模型，并补入免费多模态嵌入模型 `"embeddinggemma-2": "@cf/google/embeddinggemma-2"`；继续排除 9 个需付费计费方式的模型（含 `@cf/thinkingmachines/inkling-2-small`）。
+- **替换连接测试硬编码向量模型**：将 `/api/accounts/test` 的 `Workers AI > Edit` 探针模型由即将下线的 `@cf/google/embeddinggemma-300m` 改为 `@cf/baai/bge-small-en-v1.5`。
+- **支持 `@cf/google/embeddinggemma-2` 文本与多模态嵌入**：在 `handleEmbeddings` 与 `handleGeminiEndpoint` 中补充 `normalizeMultimodalEmbeddingMessages` 与 `inlineData` 转换，支持文本/token 数组 `input` 与单轮/批量多模态 `messages`（base64 `data:` URI 的图/音/视频）；前置校验 `dimensions`（仅 `128/256/512/768`）、禁止同时传入 `input` 与 `messages`、拒绝远程 URL 及对其他模型使用 `messages`，并兼容解析 Cloudflare `/ai/run/` 返回的对象数组与 `usage`。
+- **修正 Gemini 模型能力分类**：在 `handleGeminiEndpoint` 的 `otherTask` 正则补入 `clairic`、`clef*`、`moondream` 与 `llava-`，使非对话任务模型在 `/v1beta/models` 返回空的 `supportedGenerationMethods`。
+- **文档与测试同步**：更新 `README.md`、`README.en.md`、`repo-docs/modules/routing-and-protocols.md`、`repo-docs/modules/upstream-and-quota.md` 与 `docs-site/` 中预设数量与嵌入边界描述；在 `tests/frontend-models.test.mjs`、`tests/review-account-embedding-round2.test.mjs` 与 `tests/gemini-endpoints.test.mjs` 补充回归断言（4 项新增用例）。
+
+实际验证（均为模拟上游与本地构建）：`pnpm run check` 通过、`node tools/build-platforms.mjs` 生成全部 6 套 `dist/` 产物、`node --test tests/*.test.mjs` **409/409 通过**、Standard 指南校验退出 0、`git diff --check` 通过；未访问真实 Cloudflare 账号或执行线上部署。
+
+Synced through d8a38ed041c4996d6eac3357a6d4596291f1edd8。
+
+## 2026-11-18 其余 Cloudflare 免费模型端口接入与多协议兼容（Synced through `d8a38ed` 后的工作树）
+
+补齐剩余 Cloudflare Workers AI 免费模型（24 个非普通文本生成模型 + GPT-OSS `/v1/responses`）的专用 HTTP/WebSocket 端口、协议适配与统一入口校验：
+
+- **有界流读取与 101 升级透传**：在 `_worker.js` 新增 `readRequestBytes`、`readRequestPayload`（JSON 与 `multipart/form-data`）、`uint8ToBase64` 与 `decodeBinaryInput`，沿用 `API_JSON_LIMIT`（16 MiB）及 `EdgeOne Makers` 注入的 `1 MiB` 限额（超限 `413`）；在 `addCORSHeaders` 保留 `status === 101 || response.webSocket` 响应不被 `new Response(...)` 重包装。
+- **共享有界容错调度**：抽出 `runWithAccountFailover`，保持所有新增端口仅对 `getMatchingUpstreamAccounts` 返回的最多 3 个随机洗牌候选在明确 `401/403/404/429` 时切换，绝不在 `5xx`、超时或畸形 `200` 上重复生成并脱敏凭据。
+- **全任务端口与严格 pre-flight 校验**：
+  - `POST /v1/responses`：支持 Cloudflare `@cf/openai/gpt-oss-120b`/`20b` 非流式（前置拒绝 CF `stream: true` 及其他 CF 模型）与 `openai` 上游流式/非流式透传；
+  - `POST /v1/images/generations` 与 `edits`：支持 `flux-1-schnell`、`lucid-origin`、`phoenix-1.0`（JSON 与二进制 JPEG 自动包装/`binary` 返回）及 `flux-2-dev`/`klein-4b`/`klein-9b`（序列化 `multipart/form-data` 上传最多 4 张 `input_image_0..3`，前置拒绝 `n>1`、`response_format=url` 与 `mask`），兼容 `openai` 透传；
+  - `POST /v1/audio/speech`：支持 `aura-1`、`aura-2-en`、`aura-2-es` 各模型 speaker 枚举、OpenAI voice 确定性映射与音频格式转换（前置拒绝 `speed !== 1`），兼容 `openai` 透传；
+  - `POST /v1/audio/transcriptions`、`translations` 与 `WebSocket /v1/audio/realtime`：支持 `whisper`（uint8 数组，前置拒 `language`/`prompt`/`translate`）、`whisper-large-v3-turbo`（base64 + translate）、`nova-3`（原始二进制/multipart/WS，前置拒 `vtt`/`srt`/`translate`）与 `flux`（强制 `Upgrade: websocket` 101 升级，HTTP POST 返回 400），兼容 `openai` 透传；
+  - `POST /v1/audio/turn-detection`（`smart-turn-v2`，校验 `dtype`）、`POST /v1/rerank`（`bge-reranker-base`）、`POST /v1/translations`（`m2m100-1.2b` 单句与 `indictrans2-en-indic-1B` 34 种 Indic 脚本码）、`POST /v1/classifications`（`distilbert-sst-2-int8`、`resnet-50`、`smart-turn-v2`）；
+  - `POST /v1/extractions`、`POST /v1/decisions`、`POST /v1/vision` 与 `POST/WS /v1/ai/run`：按 Cloudflare 原生 Schema 严格校验 `clairic`（9 种抽取字段类型、最多 4 张内嵌图片，禁远程 URL）、`clef`/`clef-flash`/`clef-omni`（`noul`/`choice`/`score` 问题，仅 `clef-omni` 允许嵌入 `audio`/`videos`）与 `moondream3.1-9B-A2B`（`query`/`caption`/`point`/`detect`，允许公网 `https://` 或 `data:`/`base64`，`point`/`detect` 禁流式）；
+  - **聊天/Gemini 适配与非聊天拦截**：`moondream3.1-9B-A2B` 可经 `/v1/chat/completions`（含 `moondreamToOpenAIStream` SSE 转换）、`/v1/messages` 与 Gemini `:generateContent`/`:streamGenerateContent` 调用（`handleGeminiEndpoint` 的 `otherTask` 移除 `moondream`）；`clairic`/`clef*` 支持通过 `/v1/chat/completions` 传入 `fields`/`questions` 调用；其余非聊天任务模型发送至 `/v1/chat/completions`/`/v1/completions`/`/v1/messages` 在调用前返回 `400` 并提示对应专用端口。
+- **回归测试与文档同步**：更新 `tests/gemini-endpoints.test.mjs`，新增 `tests/cloudflare-model-endpoints.test.mjs`（9 个端到端分组用例覆盖全部新增端点、413 字节预算、429 最多 3 账号切换、500 不重试、101 WebSocket 透传）；同步更新 `README.md`、`README.en.md`、`repo-docs/` 与 `docs-site/`（含 `.vitepress/data/api-spec.ts`）。
+
+实际验证（均为模拟上游与本地构建）：`pnpm run check` 通过、`node tools/build-platforms.mjs` 生成全部 6 套 `dist/` 产物、`node --test tests/*.test.mjs` **418/418 通过**（耗时约 13.10 秒，较上轮新增 9 项端点与安全回归用例），且独立 VitePress 文档站构建通过。未访问真实 Cloudflare/OpenAI 账号、WebSocket 线上服务或执行部署。
+
+Synced through d8a38ed041c4996d6eac3357a6d4596291f1edd8（本节对应其后的未提交工作树）。
+
+## 2026-11-21 23:14 Asia/Shanghai · 专用端口收尾与升级行为核对
+
+核对已提交的工作流调整与工作树中的多模态端口。Qwen 向量模型在统一入口和聊天入口使用同一任务分类。原始音频经过统一入口时也校验供应商，专用转录入口保留音频类型，SRT 转换按字幕条目编号。WebSocket 握手使用有超时和取消处理的上游请求，收到 101 与套接字后才交接。有效的大体积 base64 上传在请求预算内可以通过校验。
+
+Responses 在发出请求前检查流式参数和函数工具严格模式，流中的失败事件保留类型并对错误脱敏。视觉聊天适配器拒绝无法表达的参数、工具或签名历史，Moondream 流提前断开会返回错误。中英文契约、主走读和主页元数据已同步，说明已有实例在升级后仍使用保存的模型映射。
+
+本地 Node.js 26.13.1 全量回归 435/435 通过，包含模拟模型上游及临时 SQLite 持久化测试。语法检查、六套平台产物构建、文档站构建与冒烟 1/1、差异空白检查均通过。指南校验 0 错误、3 条提示，涉及代码地图措辞及校验器对两份许可文件的规则提示。真实供应商账号、云端 WebSocket 会话与计费仍属线上验收范围。
+
+Synced through d236145e771341c20ff1c98bc4fd8ba9e65e5f54（本节记录该提交之后的本地工作树）。

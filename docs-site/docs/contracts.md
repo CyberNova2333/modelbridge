@@ -15,7 +15,7 @@ ModelBridge 将所有秘密信息拆分为四个互不通用、不可越权替�
 
 ### 客户端请求鉴权头
 
-- **OpenAI 入口**（`/v1/chat/completions`、`/v1/completions`、`/v1/embeddings`、`/v1/models`）：通过 `Authorization: Bearer <client-api-key>` 鉴权。
+- **OpenAI 与专用任务入口**（`/v1/chat/completions`、`/v1/completions`、`/v1/responses`、`/v1/embeddings`、`/v1/images/*`、`/v1/audio/*`、`/v1/rerank`、`/v1/translations`、`/v1/classifications`、`/v1/extractions`、`/v1/decisions`、`/v1/vision`、`/v1/ai/run`、`/v1/models`）：通过 `Authorization: Bearer <client-api-key>` 或 `x-api-key` 鉴权。
 - **Anthropic 入口**（`/v1/messages`）：通过 `x-api-key` 或 `Authorization: Bearer <client-api-key>` 鉴权。
 - **Gemini 入口**（`/v1beta/models/*`、`/v1/models/*`）：通过 `x-goog-api-key` 或 `Authorization: Bearer <client-api-key>` 鉴权；原生 `wrangler.toml` 已启用 `observability.redact_query_string = true`，推荐始终通过 Header 传递密钥。
 
@@ -26,11 +26,16 @@ ModelBridge 将所有秘密信息拆分为四个互不通用、不可越权替�
 | 入口路径 | HTTP 方法 | 协议形态 | 备注与边界 |
 | :--- | :--- | :--- | :--- |
 | `/v1/models` | `GET` | OpenAI | 返回聚合去重后的可用模型列表 |
-| `/v1/chat/completions` | `POST` | OpenAI Chat | 支持流式 SSE、工具调用与部分回放元数据 |
+| `/v1/chat/completions` | `POST` | OpenAI Chat | 支持流式 SSE、工具调用、回放元数据与 `moondream`/`clairic`/`clef*` 适配 |
 | `/v1/completions` | `POST` | OpenAI Legacy | 转换为单轮 `user` 消息调用底层路由 |
-| `/v1/embeddings` | `POST` | OpenAI Embeddings | 路由至支持嵌入的账号与模型 |
-| `/v1/messages` | `POST` | Anthropic Messages | 保留或校验 `thinking`、工具 `strict` 等约束 |
-| `/v1beta/models/<id>:generateContent` 等 | `POST` | Gemini | 支持 `:generateContent`、`:streamGenerateContent`、`:embedContent`、`:batchEmbedContents`（同步支持 `/v1/models/<id>:*`）；**`:countTokens` 固定返回 `501`** |
+| `/v1/responses` | `POST` | OpenAI Responses | Cloudflare 仅限 `gpt-oss-120b`/`20b`（禁流式）；`openai` 上游支持透传与 SSE |
+| `/v1/embeddings` | `POST` | OpenAI Embeddings | 路由至支持嵌入的账号与模型（`embeddinggemma-2` 支持多模态 `messages`） |
+| `/v1/images/generations` · `edits` | `POST` | OpenAI Images | `flux-1-schnell`/`lucid-origin`/`phoenix-1.0` 走 JSON；`flux-2-*` 走 `multipart/form-data`（支持最多 4 张 `input_image_0..3`，拒 `mask`） |
+| `/v1/audio/speech` · `transcriptions` · `translations` · `realtime` · `turn-detection` | `POST` / `WS` | OpenAI Audio / Deepgram | 覆盖 `aura-1`/`2`、`whisper`/`whisper-large-v3-turbo`、`nova-3`（二进制/WS）、`flux`（仅 WS 101 升级）与 `smart-turn-v2` |
+| `/v1/rerank` · `/v1/translations` · `/v1/classifications` | `POST` | Cloudflare Specialized | 支持 `bge-reranker-base`、`m2m100-1.2b`/`indictrans2`（34 语言码）、`distilbert`/`resnet-50` |
+| `/v1/extractions` · `/v1/decisions` · `/v1/vision` · `/v1/ai/run` | `POST` / `WS` | System One / Vision / Run | 支持 `clairic`、`clef*`（禁远程 URL）、`moondream3.1-9B-A2B` 与按模型校验的 `/v1/ai/run` |
+| `/v1/messages` | `POST` | Anthropic Messages | 保留或校验 `thinking`、工具 `strict` 等约束，并支持 `moondream` 视觉请求 |
+| `/v1beta/models/<id>:generateContent` 等 | `POST` | Gemini | 支持 `:generateContent`（含 `moondream`）、`:streamGenerateContent`、`:embedContent`、`:batchEmbedContents`；**`:countTokens` 固定返回 `501`** |
 
 ### 门户、管理界面与管理 API
 
@@ -65,7 +70,7 @@ ModelBridge 将所有秘密信息拆分为四个互不通用、不可越权替�
 `resolveModelName(model, env)` 按以下顺序确定实际路由目标：
 1. **`upstream:<账号ID>:<目标模型>` 显式指定**：直接锁定到特定账号 ID 与模型名（用于同厂商多账号分流、灰度验证或排查特定账号）。
 2. **`@cf/...` 或供应商前缀**：已携带 `@cf/` 的 Cloudflare 模型直接透传，或按已注册/配置的前缀规则识别目标供应商。
-3. **动态与默认别名映射（`modelMap` + `cloudflare-model-map.json`）**：优先匹配管理台配置中的自定义 `modelMap`，未命中时查找内置的 65 条 `DEFAULT_MODEL_MAP`（与根目录 `cloudflare-model-map.json` 一致）。
+3. 短名称先查当前保存的 `customModelMap`。48 条预设在新实例初始化时写入。升级保留管理员保存的映射，包括空表。管理台的「预设映射」会补入预设并覆盖同名项，其他名称保留。没有映射的短名称仍可匹配已启用通用账号声明的模型，或符合条件的 Antigravity 路由。
 
 > **重要安全提示：`modelMap` 不是访问控制白名单**。客户端只要持有有效 `apiKey`，即可直接传入 `@cf/...`、供应商模型名或 `upstream:<账号ID>:<模型>` 请求；如需限制某上游账号可服务的模型范围，请在账号配置中明确维护其 `models` 列表。
 

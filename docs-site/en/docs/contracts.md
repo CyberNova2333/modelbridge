@@ -17,15 +17,15 @@ ModelBridge strictly separates all secrets into four non-interchangeable domains
 
 ### Client Auth Headers
 
-- **OpenAI routes**: `Authorization: Bearer <client-api-key>`
+- **OpenAI & Task routes**: `Authorization: Bearer <client-api-key>` or `x-api-key`
 - **Anthropic `/v1/messages`**: `x-api-key` or `Authorization: Bearer <client-api-key>`
 - **Gemini `/v1beta/models/*` & `/v1/models/*`**: `x-goog-api-key` or `Authorization: Bearer <client-api-key>` (`wrangler.toml` enables `observability.redact_query_string = true`; always prefer headers over query parameters).
 
 ## Supported Endpoints & Size Limits
 
-- **OpenAI**: `GET /v1/models`, `POST /v1/chat/completions`, `POST /v1/completions`, `POST /v1/embeddings`
-- **Anthropic**: `POST /v1/messages`
-- **Gemini**: `/v1beta/models/<id>:*` and `/v1/models/<id>:*` (`:generateContent`, `:streamGenerateContent`, `:embedContent`, `:batchEmbedContents`); **`:countTokens` returns `501`**.
+- **OpenAI & Task Endpoints**: `GET /v1/models`, `POST /v1/chat/completions` (including `moondream`/`clairic`/`clef*` adaptation), `POST /v1/completions`, `POST /v1/responses` (CF `gpt-oss-120b`/`20b` non-streaming & OpenAI passthrough), `POST /v1/embeddings` (including multimodal `embeddinggemma-2`), `POST /v1/images/{generations,edits}`, `POST /v1/audio/{speech,transcriptions,translations,turn-detection}`, `WS /v1/audio/realtime` (`flux` / `nova-3`), `POST /v1/rerank`, `POST /v1/translations`, `POST /v1/classifications`, `POST /v1/extractions`, `POST /v1/decisions`, `POST /v1/vision`, and `POST/WS /v1/ai/run`.
+- **Anthropic**: `POST /v1/messages` (including `moondream3.1-9B-A2B` vision)
+- **Gemini**: `/v1beta/models/<id>:*` and `/v1/models/<id>:*` (`:generateContent` & `:streamGenerateContent` incl. `moondream`, `:embedContent`, `:batchEmbedContents`); **`:countTokens` returns `501`**.
 - **Admin & Portal**: `GET /`, `GET /admin`, `GET /robots.txt`, `/api/auth/{status,setup,login,logout}`, `/api/usage/summary`, `/api/accounts`, `/api/accounts/test`, `/api/accounts/usage`, `/api/keys`, `/api/settings`.
 
 | Boundary | Limit |
@@ -46,7 +46,7 @@ For `openai` (`https://api.openai.com/v1`), `anthropic` (`https://api.anthropic.
 
 1. **`upstream:<accountId>:<model>`**: Explicitly pins the request to a specific upstream account ID and model string.
 2. **`@cf/...` or provider prefix**: Passes through explicit provider/Workers AI identifiers.
-3. **Custom `modelMap` & `cloudflare-model-map.json`**: Checks admin overrides, then the 65 built-in `@cf/...` defaults. **`modelMap` is not an access-control allowlist** — use per-account `models` declarations to restrict allowed models.
+3. Short names use the saved `customModelMap`. A fresh instance starts with 48 presets. Upgrades preserve saved edits, including an empty map. Restoring presets in the dashboard adds the preset entries and overwrites matching names. Unmapped short names can still resolve through active provider model declarations or the Antigravity naming rules. Per-account `models` lists restrict which accounts can serve the target.
 4. **Pre-flight Rejection & Replay Integrity**:
    - `convertAnthropicToOpenAI` enforces `rejectAnthropicProviderTools` + `validateToolStrictness` and returns `400` if Anthropic `thinking`, `output_config`, or `output_format` is routed to an incompatible upstream.
    - `validateReplayMetadata` accepts `gemini_parts` and assistant-only `anthropic_content`, verifying exact equality against visible `message.content`, `reasoning_content`, and `tool_calls`.
