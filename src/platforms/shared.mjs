@@ -77,10 +77,17 @@ function validateEsaTarget(input) {
   let url;
   try { url = new URL(typeof input === 'string' || input instanceof URL ? input : input.url); }
   catch { throw new PlatformRuntimeError(502, 'platform_fetch_target_invalid', 'The upstream address is unsupported by this platform.'); }
-  // ESA accepts domain names on HTTP 80 / HTTPS 443, not literal IP addresses.
+  const rawHost = url.hostname.toLowerCase();
+  const normalizedHost = rawHost.replace(/\.+$/, '');
+  // ESA accepts domain names on HTTP 80 / HTTPS 443, not literal IP addresses,
+  // trailing-dot hosts, single-label names, or local/internal hostnames.
   // URL canonicalization catches alternate numeric IPv4 spellings as well.
   if (!['http:', 'https:'].includes(url.protocol) || url.port || url.username || url.password
-      || url.hostname.startsWith('[') || /^\d+(?:\.\d+){3}$/.test(url.hostname)
+      || !normalizedHost || rawHost.endsWith('.')
+      || normalizedHost === 'localhost' || normalizedHost.endsWith('.localhost')
+      || normalizedHost.endsWith('.local') || normalizedHost.endsWith('.internal')
+      || !normalizedHost.includes('.')
+      || normalizedHost.startsWith('[') || /^\d+(?:\.\d+){3}$/.test(normalizedHost)
       || new TextEncoder().encode(url.href).byteLength > 4096) {
     throw new PlatformRuntimeError(502, 'platform_fetch_target_invalid', 'The upstream address is unsupported by this platform.');
   }

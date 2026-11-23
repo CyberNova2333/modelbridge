@@ -91,58 +91,41 @@ const DEFAULT_MODEL_MAP = {
 	"clef": "@cf/cloudflare/clef",
 	"clef-flash": "@cf/cloudflare/clef-flash",
 	"clef-omni": "@cf/cloudflare/clef-omni",
-	"deepseek-r1-distill-qwen-32b": "@cf/deepseek-ai/deepseek-r1-distill-qwen-32b",
 	"distilbert-sst-2-int8": "@cf/huggingface/distilbert-sst-2-int8",
-	"dreamshaper-8-lcm": "@cf/lykon/dreamshaper-8-lcm",
-	"embeddinggemma-300m": "@cf/google/embeddinggemma-300m",
+	"embeddinggemma-2": "@cf/google/embeddinggemma-2",
 	"eurollm-9b-it": "@cf/utter-project/eurollm-9b-it",
 	"flux": "@cf/deepgram/flux",
 	"flux-1-schnell": "@cf/black-forest-labs/flux-1-schnell",
 	"flux-2-dev": "@cf/black-forest-labs/flux-2-dev",
 	"flux-2-klein-4b": "@cf/black-forest-labs/flux-2-klein-4b",
 	"flux-2-klein-9b": "@cf/black-forest-labs/flux-2-klein-9b",
-	"gemma-2b-it-lora": "@cf/google/gemma-2b-it-lora",
 	"gemma-4-26b-a4b-it": "@cf/google/gemma-4-26b-a4b-it",
-	"gemma-7b-it-lora": "@cf/google/gemma-7b-it-lora",
 	"gemma-sea-lion-v4-27b-it": "@cf/aisingapore/gemma-sea-lion-v4-27b-it",
 	"glm-4.7-flash": "@cf/zai-org/glm-4.7-flash",
 	"gpt-oss-120b": "@cf/openai/gpt-oss-120b",
 	"gpt-oss-20b": "@cf/openai/gpt-oss-20b",
 	"granite-4.0-h-micro": "@cf/ibm-granite/granite-4.0-h-micro",
 	"indictrans2-en-indic-1B": "@cf/ai4bharat/indictrans2-en-indic-1B",
-	"llama-2-7b-chat-hf-lora": "@cf/meta-llama/llama-2-7b-chat-hf-lora",
-	"llama-3.1-8b-instruct-fp8": "@cf/meta/llama-3.1-8b-instruct-fp8",
 	"llama-3.2-11b-vision-instruct": "@cf/meta/llama-3.2-11b-vision-instruct",
-	"llama-3.2-1b-instruct": "@cf/meta/llama-3.2-1b-instruct",
-	"llama-3.2-3b-instruct": "@cf/meta/llama-3.2-3b-instruct",
 	"llama-3.3-70b-instruct-fp8-fast": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
 	"llama-4-scout-17b-16e-instruct": "@cf/meta/llama-4-scout-17b-16e-instruct",
 	"llama-guard-3-8b": "@cf/meta/llama-guard-3-8b",
-	"llava-1.5-7b-hf": "@cf/llava-hf/llava-1.5-7b-hf",
 	"lucid-origin": "@cf/leonardo/lucid-origin",
 	"m2m100-1.2b": "@cf/meta/m2m100-1.2b",
-	"melotts": "@cf/myshell-ai/melotts",
 	"mistral-7b-instruct-v0.2-lora": "@cf/mistral/mistral-7b-instruct-v0.2-lora",
 	"mistral-small-3.1-24b-instruct": "@cf/mistralai/mistral-small-3.1-24b-instruct",
 	"moondream3.1-9B-A2B": "@cf/moondream/moondream3.1-9B-A2B",
-	"nemotron-3-120b-a12b": "@cf/nvidia/nemotron-3-120b-a12b",
 	"nova-3": "@cf/deepgram/nova-3",
 	"phoenix-1.0": "@cf/leonardo/phoenix-1.0",
 	"phonellm-mini-alpha-2": "@cf/daily-co/phonellm-mini-alpha-2",
 	"plamo-embedding-1b": "@cf/pfnet/plamo-embedding-1b",
 	"qwen2.5-coder-32b-instruct": "@cf/qwen/qwen2.5-coder-32b-instruct",
-	"qwen3-30b-a3b-fp8": "@cf/qwen/qwen3-30b-a3b-fp8",
 	"qwen3-embedding-0.6b": "@cf/qwen/qwen3-embedding-0.6b",
 	"qwen3.8-27b": "@cf/qwen/qwen3.8-27b",
-	"qwq-32b": "@cf/qwen/qwq-32b",
 	"resnet-50": "@cf/microsoft/resnet-50",
 	"smart-turn-v2": "@cf/pipecat-ai/smart-turn-v2",
-	"stable-diffusion-v1-5-inpainting": "@cf/runwayml/stable-diffusion-v1-5-inpainting",
-	"stable-diffusion-xl-base-1.0": "@cf/stabilityai/stable-diffusion-xl-base-1.0",
-	"stable-diffusion-xl-lightning": "@cf/bytedance/stable-diffusion-xl-lightning",
 	"whisper": "@cf/openai/whisper",
-	"whisper-large-v3-turbo": "@cf/openai/whisper-large-v3-turbo",
-	"whisper-tiny-en": "@cf/openai/whisper-tiny-en"
+	"whisper-large-v3-turbo": "@cf/openai/whisper-large-v3-turbo"
 };
 
 // Only this request may reuse its configuration snapshot. Never cache a deployment's
@@ -266,6 +249,7 @@ async function handleRequest(request, env, ctx) {
 
 // 工具函数：给响应加上跨域（CORS）响应头
 function addCORSHeaders(response) {
+	if (response.status === 101 || response.webSocket) return response;
 	const newResponse = new Response(response.body, response);
 	newResponse.headers.set('Cache-Control', 'no-store');
 	newResponse.headers.set('X-Content-Type-Options', 'nosniff');
@@ -328,6 +312,151 @@ function requestJsonErrorResponse(request, error) {
 	if (/^\/(?:v1beta|v1)\/models\//.test(path)) return geminiError(message, status);
 	const details = { message, type: 'invalid_request_error' };
 	return Response.json(path === '/v1/messages' ? { type: 'error', error: details } : { error: details }, { status });
+}
+
+function uint8ToBase64(bytes) {
+	let encoded = '';
+	for (let index = 0; index < bytes.length; index += 8192) {
+		encoded += String.fromCharCode(...bytes.subarray(index, index + 8192));
+	}
+	return btoa(encoded);
+}
+
+// Count actual streamed bytes against per-runtime request budgets before buffering binary/multipart payloads.
+async function readRequestBytes(request, maxBytes = API_JSON_LIMIT) {
+	maxBytes = Math.min(maxBytes, REQUEST_BODY_LIMITS.get(request) ?? maxBytes);
+	const tooLarge = () => new RequestBodyError(413, 'Request body exceeds the size limit.');
+	if (Number(request.headers.get('content-length')) > maxBytes) {
+		void request.body?.cancel().catch(() => {});
+		throw tooLarge();
+	}
+	if (!request.body) throw new RequestBodyError(400, 'Request body is required.');
+	const reader = request.body.getReader();
+	const cancel = () => { void reader.cancel().catch(() => {}); };
+	request.signal.addEventListener('abort', cancel, { once: true });
+	const chunks = [];
+	let totalBytes = 0;
+	try {
+		while (true) {
+			if (request.signal.aborted) throw new RequestBodyError(499, 'Request cancelled.');
+			const { value, done } = await reader.read();
+			if (request.signal.aborted) throw new RequestBodyError(499, 'Request cancelled.');
+			if (done) break;
+			if (!value || !value.byteLength) continue;
+			totalBytes += value.byteLength;
+			if (totalBytes > maxBytes) throw tooLarge();
+			chunks.push(value);
+		}
+		if (!totalBytes) throw new RequestBodyError(400, 'Request body must not be empty.');
+		const merged = new Uint8Array(totalBytes);
+		let offset = 0;
+		for (const chunk of chunks) {
+			merged.set(chunk, offset);
+			offset += chunk.byteLength;
+		}
+		return merged;
+	} catch (error) {
+		cancel();
+		if (error instanceof RequestBodyError) throw error;
+		throw new RequestBodyError(400, 'Invalid request body.');
+	} finally {
+		request.signal.removeEventListener('abort', cancel);
+		reader.releaseLock();
+	}
+}
+
+async function readRequestPayload(request, maxBytes = API_JSON_LIMIT) {
+	const rawContentType = request.headers.get('content-type') || '';
+	if (rawContentType.toLowerCase().includes('multipart/form-data')) {
+		const bytes = await readRequestBytes(request, maxBytes);
+		let formData;
+		try {
+			formData = await new Response(bytes, { headers: { 'Content-Type': rawContentType } }).formData();
+		} catch (_) {
+			throw new RequestBodyError(400, 'Invalid multipart/form-data body.');
+		}
+		const fields = Object.create(null);
+		const files = Object.create(null);
+		const setEntry = (target, key, val) => {
+			if (Object.hasOwn(target, key)) {
+				target[key] = Array.isArray(target[key]) ? [...target[key], val] : [target[key], val];
+			} else {
+				target[key] = val;
+			}
+		};
+		for (const [key, value] of formData.entries()) {
+			if (value && typeof value === 'object' && typeof value.arrayBuffer === 'function') {
+				setEntry(files, key, value);
+			} else {
+				setEntry(fields, key, String(value));
+			}
+		}
+		return { kind: 'multipart', formData, fields, files, bytes };
+	}
+	const body = await readRequestJson(request, maxBytes);
+	return { kind: 'json', body };
+}
+
+function isPaddedBase64(value) {
+	// A repeated four-character group can exhaust the regexp stack on valid media uploads.
+	return value.length % 4 === 0 && /^[A-Za-z0-9+/]+={0,2}$/.test(value);
+}
+
+function decodeStrictBase64(raw, fieldName = 'file') {
+	const clean = String(raw || '').replace(/\s+/g, '');
+	if (!isPaddedBase64(clean)) {
+		throw new TypeError(`Invalid base64 ${fieldName} data.`);
+	}
+	let decoded;
+	try {
+		decoded = atob(clean);
+	} catch (_) {
+		throw new TypeError(`Invalid base64 ${fieldName} data.`);
+	}
+	if (!decoded.length) throw new TypeError(`${fieldName} must not be empty.`);
+	const bytes = new Uint8Array(decoded.length);
+	for (let i = 0; i < bytes.length; i++) bytes[i] = decoded.charCodeAt(i);
+	return { bytes, base64: clean };
+}
+
+async function decodeBinaryInput(value, fieldName = 'file') {
+	if (value instanceof Uint8Array) {
+		if (!value.byteLength) throw new TypeError(`${fieldName} must not be empty.`);
+		return { bytes: value, base64: uint8ToBase64(value), mimeType: 'application/octet-stream' };
+	}
+	if (value && typeof value === 'object' && typeof value.arrayBuffer === 'function') {
+		const bytes = new Uint8Array(await value.arrayBuffer());
+		if (!bytes.byteLength) throw new TypeError(`${fieldName} must not be empty.`);
+		const mimeType = (value.type && String(value.type).split(';')[0].trim().toLowerCase()) || 'application/octet-stream';
+		return { bytes, base64: uint8ToBase64(bytes), mimeType, name: value.name || fieldName };
+	}
+	if (Array.isArray(value)) {
+		if (!value.length) throw new TypeError(`${fieldName} byte array must not be empty.`);
+		for (const item of value) {
+			if (!Number.isInteger(item) || item < 0 || item > 255) {
+				throw new TypeError(`Invalid ${fieldName} byte array.`);
+			}
+		}
+		const bytes = Uint8Array.from(value);
+		return { bytes, base64: uint8ToBase64(bytes), mimeType: 'application/octet-stream' };
+	}
+	if (typeof value === 'string') {
+		const trimmed = value.trim();
+		if (!trimmed) throw new TypeError(`${fieldName} must not be empty.`);
+		if (/^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed)) {
+			throw new TypeError(`${fieldName} must be base64, a data URI, or an uploaded file; remote URLs are not supported.`);
+		}
+		if (/^data:/i.test(trimmed)) {
+			const match = /^data:([a-z0-9.+-]+\/[a-z0-9.+-]+)(?:;[a-z0-9.=+-]+)*;base64,([A-Za-z0-9+/\s]+={0,2})$/i.exec(trimmed);
+			if (!match) throw new TypeError(`Invalid ${fieldName} data URI.`);
+			const mimeType = match[1].toLowerCase();
+			const { bytes, base64 } = decodeStrictBase64(match[2], fieldName);
+			return { bytes, base64, mimeType, dataUri: `data:${mimeType};base64,${base64}` };
+		}
+		const { bytes, base64 } = decodeStrictBase64(trimmed, fieldName);
+		return { bytes, base64, mimeType: 'application/octet-stream' };
+	}
+	throw new TypeError(`Invalid ${fieldName} input.`);
 }
 
 // 工具函数：计算字符串的 SHA-256 哈希值
@@ -973,6 +1102,11 @@ async function handleV1Proxy(request, env, ctx) {
 		return handleCompletions(request, env, url.pathname);
 	}
 
+	// OpenAI Responses API 接口（/v1/responses）
+	if (url.pathname === '/v1/responses' && request.method === 'POST') {
+		return handleResponses(request, env);
+	}
+
 	// 4. Anthropic Messages API 接口（/v1/messages）
 	if (url.pathname === '/v1/messages' && request.method === 'POST') {
 		return handleMessages(request, env);
@@ -981,6 +1115,57 @@ async function handleV1Proxy(request, env, ctx) {
 	// 向量嵌入接口
 	if (url.pathname === '/v1/embeddings' && request.method === 'POST') {
 		return handleEmbeddings(request, env);
+	}
+
+	// 图像生成与编辑接口
+	if (url.pathname === '/v1/images/generations' && request.method === 'POST') {
+		return handleImages(request, env, false);
+	}
+	if (url.pathname === '/v1/images/edits' && request.method === 'POST') {
+		return handleImages(request, env, true);
+	}
+
+	// 音频 TTS / ASR / 翻译 / 实时 WebSocket / 话轮检测接口
+	const isWsUpgrade = (request.headers.get('upgrade') || '').toLowerCase() === 'websocket';
+	if (url.pathname === '/v1/audio/speech' && request.method === 'POST') {
+		return handleAudioSpeech(request, env);
+	}
+	if (url.pathname === '/v1/audio/transcriptions' && (request.method === 'POST' || isWsUpgrade)) {
+		return handleAudioTranscription(request, env, false);
+	}
+	if (url.pathname === '/v1/audio/translations' && request.method === 'POST') {
+		return handleAudioTranscription(request, env, true);
+	}
+	if (url.pathname === '/v1/audio/realtime') {
+		return handleAudioRealtimeWebSocket(request, env);
+	}
+	if (url.pathname === '/v1/audio/turn-detection' && request.method === 'POST') {
+		return handleAudioTurnDetection(request, env);
+	}
+
+	// 重排序、机器翻译、文本/图像分类接口
+	if (url.pathname === '/v1/rerank' && request.method === 'POST') {
+		return handleRerank(request, env);
+	}
+	if ((url.pathname === '/v1/translations' || url.pathname === '/v1/translate') && request.method === 'POST') {
+		return handleTranslations(request, env);
+	}
+	if ((url.pathname === '/v1/classifications' || url.pathname === '/v1/classify') && request.method === 'POST') {
+		return handleClassifications(request, env);
+	}
+
+	// 结构化抽取 / 决策 / 视觉专用接口及统一 /v1/ai/run 入口
+	if (url.pathname === '/v1/extractions' && request.method === 'POST') {
+		return handleSystemOne(request, env, 'extractions');
+	}
+	if (url.pathname === '/v1/decisions' && request.method === 'POST') {
+		return handleSystemOne(request, env, 'decisions');
+	}
+	if (url.pathname === '/v1/vision' && request.method === 'POST') {
+		return handleMoondreamEndpoint(request, env);
+	}
+	if ((url.pathname === '/v1/ai/run' || url.pathname.startsWith('/v1/ai/run/')) && (request.method === 'POST' || isWsUpgrade)) {
+		return handleUnifiedAiRun(request, env);
 	}
 
 	return new Response(JSON.stringify({
@@ -1011,13 +1196,29 @@ async function callOpenAICompatibleAPI(cfPayload, env, stream, clientSignal) {
 			payload.model = route.model;
 			payload.stream = !!stream;
 			if (provider !== 'gemini') rejectUnsupportedGeminiSafetySettings(payload);
-			let url, body = payload;
+			let url, body = payload, cfMode = null;
 			const headers = { 'Content-Type': 'application/json', Accept: stream ? 'text/event-stream' : 'application/json' };
 			if (provider === 'cloudflare') {
-				validateToolStrictness(payload.tools, 'cloudflare');
 				cloudflareModelPath(route.model);
-				body = sanitizeOpenAIUpstreamPayload(payload);
-				url = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(account.accountId)}/ai/v1/chat/completions`;
+				const endpointHint = cfNonChatEndpointHint(route.model);
+				if (endpointHint) {
+					throw Object.assign(new TypeError(`Model ${route.model} is not a chat completion model. Use ${endpointHint}.`), { status: 400 });
+				}
+				if (route.model === '@cf/moondream/moondream3.1-9B-A2B') {
+					if (payload.thinking_config !== undefined) throw Object.assign(new Error('Gemini thinking_config cannot be represented by this Cloudflare adapter.'), { status: 400 });
+					cfMode = 'moondream';
+					body = buildMoondreamChatRequest(payload, stream);
+					url = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(account.accountId)}/ai/run/${cloudflareModelPath(route.model)}`;
+				} else if (/^@cf\/cloudflare\/(?:clairic|clef(?:-flash|-omni)?)$/.test(route.model)) {
+					if (payload.thinking_config !== undefined) throw Object.assign(new Error('Gemini thinking_config cannot be represented by this Cloudflare adapter.'), { status: 400 });
+					cfMode = 'system-one';
+					body = buildSystemOneChatRequest(route.model, payload, stream);
+					url = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(account.accountId)}/ai/run/${cloudflareModelPath(route.model)}`;
+				} else {
+					validateToolStrictness(payload.tools, 'cloudflare');
+					body = sanitizeOpenAIUpstreamPayload(payload);
+					url = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(account.accountId)}/ai/v1/chat/completions`;
+				}
 				headers.Authorization = `Bearer ${account.apiToken}`;
 			} else if (provider === 'openai') {
 				body = sanitizeOpenAIUpstreamPayload(payload);
@@ -1052,6 +1253,9 @@ async function callOpenAICompatibleAPI(cfPayload, env, stream, clientSignal) {
 					await response.body.cancel().catch(() => {});
 					return { success: false, status: 502, error: 'Upstream returned a non-SSE response for a streaming request. The request was not repeated.' };
 				}
+				if (cfMode === 'moondream') {
+					return { success: true, stream: moondreamToOpenAIStream(response.body, route.model, account) };
+				}
 				const safeStream = sanitizeUpstreamErrorStream(response.body, account, { openAI: provider === 'openai' || provider === 'cloudflare' });
 				if (provider === 'anthropic' && _outputProtocol === 'anthropic') return { success: true, nativeAnthropic: true, stream: safeStream };
 				const transformed = provider === 'anthropic' ? anthropicToOpenAIUpstreamStream(safeStream, route.model)
@@ -1060,6 +1264,13 @@ async function callOpenAICompatibleAPI(cfPayload, env, stream, clientSignal) {
 			}
 			const data = await response.json();
 			if (isUpstreamErrorEnvelope(data)) return { success: false, status: 502, error: cleanUpstreamError(upstreamErrorMessage(data), account) };
+			if (cfMode === 'moondream' || cfMode === 'system-one') {
+				const wrapped = cfMode === 'moondream'
+					? wrapMoondreamChatResponse(data, route.model, body.task)
+					: wrapSystemOneChatResponse(data, route.model);
+				if (!wrapped) return { success: false, status: 502, error: 'Upstream returned an invalid completion. The request was not repeated.' };
+				return { success: true, data: wrapped };
+			}
 			if (!validUpstreamCompletion(data, provider)) return { success: false, status: 502, error: 'Upstream returned an invalid completion. The request was not repeated.' };
 			if (provider === 'anthropic' && _outputProtocol === 'anthropic') return { success: true, nativeAnthropic: true, data };
 			return { success: true, data: provider === 'anthropic' ? anthropicToOpenAIUpstreamResponse(data, route.model)
@@ -1419,7 +1630,7 @@ function normalizeUpstreamBaseUrl(account, provider = getAccountProvider(account
 
 function upstreamEndpoint(account, provider, operation) {
 	let base = normalizeUpstreamBaseUrl(account, provider);
-	const suffix = provider === 'openai' ? /\/(?:chat\/completions|embeddings|models)$/
+	const suffix = provider === 'openai' ? /\/(?:chat\/completions|completions|responses|embeddings|images\/(?:edits|generations)|audio\/(?:speech|transcriptions|translations)|models)$/
 		: provider === 'anthropic' ? /\/(?:messages|models)$/ : /\/models$/;
 	const suppliedEndpoint = suffix.test(new URL(base).pathname);
 	base = base.replace(suffix, '');
@@ -1530,7 +1741,7 @@ function cleanUpstreamError(message, account) {
 
 // HTTP 200 may carry a provider error inside SSE. Redact errors and transport
 // metadata before conversion, leaving normal generated text and signatures intact.
-function sanitizeUpstreamErrorStream(upstreamBody, account, { openAI = false } = {}) {
+function sanitizeUpstreamErrorStream(upstreamBody, account, { openAI = false, responsesModel } = {}) {
 	const reader = upstreamBody.getReader(), decoder = new TextDecoder(), encoder = new TextEncoder();
 	let buffer = '', closed = false, terminalError = false;
 	function redactErrorValue(value) {
@@ -1557,6 +1768,22 @@ function sanitizeUpstreamErrorStream(upstreamBody, account, { openAI = false } =
 			// Non-JSON data is invalid for these protocols. Never reflect a provider's
 			// raw diagnostic body, which may contain its Authorization header.
 			parsed = { error: { message: 'Upstream stream error.', type: 'upstream_error' } };
+		}
+		// Responses lifecycle events carry the model and failure details inside
+		// a nested response. Keep the native event type for SDK consumers.
+		const lifecycleEvent = responsesModel && !eventError && !isUpstreamErrorEnvelope(parsed)
+			&& typeof parsed?.type === 'string' && parsed.type.startsWith('response.') && isPlainObject(parsed.response);
+		if (responsesModel && (lifecycleEvent || (parsed?.type === 'error' && typeof parsed.message === 'string'))) {
+			if (parsed.type === 'error') {
+				parsed = redactErrorValue(parsed);
+				terminalError = true;
+			} else {
+				if (parsed.response.model !== undefined) parsed.response.model = responsesModel;
+				if (parsed.response.error) parsed.response.error = redactErrorValue(parsed.response.error);
+				terminalError = parsed.type === 'response.failed' || parsed.response.status === 'failed' || !!parsed.response.error;
+			}
+			const metadata = lines.filter(line => !line.startsWith('data:')).join('\n');
+			return (metadata ? metadata + '\n' : '') + 'data: ' + JSON.stringify(parsed);
 		}
 		if (!eventError && !isUpstreamErrorEnvelope(parsed)) {
 			if (!openAI) return safeMetadataFrame;
@@ -1684,6 +1911,11 @@ async function handleCompletions(request, env, pathname, parsedBody) {
 	];
 	for (const field of passthroughFields) {
 		if (body[field] !== undefined) cfPayload[field] = body[field];
+	}
+	if (!isLegacy && /(?:moondream|clairic|\/clef(?:-flash|-omni)?$)/i.test(cfModel)) {
+		for (const field of ['task', 'caption_length', 'target', 'max_objects', 'reasoning', 'fields', 'questions', 'state', 'images', 'audio', 'videos', 'reference_date', 'options']) {
+			if (body[field] !== undefined) cfPayload[field] = body[field];
+		}
 	}
 	if (isLegacy && typeof body.logprobs === 'number') {
 		cfPayload.logprobs = true;
@@ -2504,31 +2736,96 @@ function normalizeEmbeddingOptions(input) {
  return result;
 }
 
+function normalizeMultimodalEmbeddingMessages(messages) {
+ if (!Array.isArray(messages) || !messages.length) throw new TypeError('Invalid multimodal embedding messages.');
+ const single = messages.every(item => item && typeof item === 'object' && !Array.isArray(item));
+ const batch = !single && messages.every(item => Array.isArray(item) && item.length > 0);
+ if (!single && !batch) throw new TypeError('Invalid multimodal embedding messages.');
+ const conversations = single ? [messages] : messages;
+ let estimatedChars = 0, mediaTokens = 0;
+ for (const conversation of conversations) {
+  for (const msg of conversation) {
+   if (!msg || typeof msg !== 'object' || Array.isArray(msg)) throw new TypeError('Invalid multimodal embedding message.');
+   if (Object.keys(msg).some(key => key !== 'role' && key !== 'content')) throw new TypeError('Unsupported multimodal embedding message field.');
+   if (!['system', 'user', 'assistant'].includes(msg.role)) throw new TypeError('Unsupported multimodal embedding message role.');
+   if (typeof msg.content === 'string') {
+    if (!msg.content.length) throw new TypeError('Embedding message content must be non-empty.');
+    estimatedChars += msg.content.length;
+    continue;
+   }
+   if (!Array.isArray(msg.content) || !msg.content.length) throw new TypeError('Embedding message content must be a non-empty string or array.');
+   for (const part of msg.content) {
+    if (!part || typeof part !== 'object' || Array.isArray(part)) throw new TypeError('Invalid multimodal embedding content part.');
+    if (part.type === 'text') {
+     if (Object.keys(part).some(key => key !== 'type' && key !== 'text') || typeof part.text !== 'string' || !part.text.length) throw new TypeError('Invalid text part in embedding messages.');
+     estimatedChars += part.text.length;
+    } else if (part.type === 'image_url' || part.type === 'video_url' || part.type === 'audio_url') {
+     const prefix = part.type === 'image_url' ? 'image/' : part.type === 'video_url' ? 'video/' : 'audio/';
+     const media = part[part.type];
+     if (Object.keys(part).some(key => key !== 'type' && key !== part.type) || !media || typeof media !== 'object' || Array.isArray(media) || Object.keys(media).some(key => key !== 'url') || typeof media.url !== 'string') {
+      throw new TypeError('Invalid media part in embedding messages.');
+     }
+     const match = /^data:([a-z0-9.+-]+\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/]+={0,2})$/i.exec(media.url);
+     if (!match || !match[1].toLowerCase().startsWith(prefix) || !match[2].length || match[2].length % 4) {
+      throw new TypeError('Multimodal embedding media requires a valid base64 data URI.');
+     }
+     mediaTokens += 260;
+    } else if (part.type === 'input_audio') {
+     const audio = part.input_audio;
+     if (Object.keys(part).some(key => key !== 'type' && key !== 'input_audio') || !audio || typeof audio !== 'object' || Array.isArray(audio) || Object.keys(audio).some(key => key !== 'data' && key !== 'format') || typeof audio.data !== 'string' || typeof audio.format !== 'string') {
+      throw new TypeError('Invalid input_audio part in embedding messages.');
+     }
+     if (!isPaddedBase64(audio.data) || !/^[a-z0-9.+-]+$/i.test(audio.format)) {
+      throw new TypeError('Invalid input_audio payload in embedding messages.');
+     }
+     mediaTokens += 260;
+    } else {
+     throw new TypeError('Unsupported multimodal embedding content part type.');
+    }
+   }
+  }
+ }
+ return { messages, expectedCount: conversations.length, estimatedTokens: Math.ceil(estimatedChars / 4) + mediaTokens };
+}
+
 async function handleEmbeddings(request, env, parsedBody) {
  let body = parsedBody;
  if (body === undefined) {
   try { body = await readRequestJson(request); } catch (error) { return requestJsonErrorResponse(request, error); }
  }
  if (!body || typeof body !== 'object' || Array.isArray(body)) return Response.json({ error: { message: 'Request body must be an object', type: 'invalid_request_error' } }, { status: 400 });
- const { model, input, encoding_format = 'float' } = body;
+ const { model, input, messages, encoding_format = 'float' } = body;
+ if (input !== undefined && messages !== undefined) return Response.json({ error: { message: 'Provide either input or messages for embeddings, not both.', type: 'invalid_request_error' } }, { status: 400 });
  let embeddingOptions;
  try { embeddingOptions = normalizeEmbeddingOptions(body); }
  catch (error) { return Response.json({ error: { message: error.message, type: 'invalid_request_error' } }, { status: 400 }); }
  const dimensions = embeddingOptions.outputDimensionality;
- const inputValid = typeof input === 'string' ? input.length > 0 : Array.isArray(input) && input.length > 0 &&
-  (input.every(value => typeof value === 'string' && value.length > 0) || input.every(Number.isInteger) || input.every(value => Array.isArray(value) && value.length && value.every(Number.isInteger)));
- if (!inputValid || !['float', 'base64'].includes(encoding_format) || (dimensions !== undefined && (!Number.isInteger(dimensions) || dimensions <= 0))) {
+ if (!['float', 'base64'].includes(encoding_format) || (dimensions !== undefined && (!Number.isInteger(dimensions) || dimensions <= 0))) {
   return Response.json({ error: { message: 'Invalid input, encoding_format or dimensions', type: 'invalid_request_error' } }, { status: 400 });
+ }
+ let multimodal = null;
+ if (messages !== undefined) {
+  try { multimodal = normalizeMultimodalEmbeddingMessages(messages); }
+  catch (error) { return Response.json({ error: { message: error.message, type: 'invalid_request_error' } }, { status: 400 }); }
+ } else {
+  const inputValid = typeof input === 'string' ? input.length > 0 : Array.isArray(input) && input.length > 0 &&
+   (input.every(value => typeof value === 'string' && value.length > 0) || input.every(Number.isInteger) || input.every(value => Array.isArray(value) && value.length && value.every(Number.isInteger)));
+  if (!inputValid) {
+   return Response.json({ error: { message: 'Invalid input, encoding_format or dimensions', type: 'invalid_request_error' } }, { status: 400 });
+  }
  }
  const target = await resolveModelName(model, env);
  if (!target) return Response.json({ error: { message: 'Model not found: ' + model, type: 'invalid_request_error', param: 'model', code: 'model_not_found' } }, { status: 400 });
  const accounts = await getAccounts(env), route = parseUpstreamTarget(target, accounts);
  if (!['cloudflare', 'openai', 'gemini'].includes(route.provider)) return Response.json({ error: { message: 'This upstream does not support embeddings.', type: 'invalid_request_error' } }, { status: 400 });
  if (route.provider !== 'gemini' && Object.keys(embeddingOptions).some(field => field !== 'outputDimensionality')) return Response.json({ error: { message: 'This upstream cannot enforce the requested Gemini embedding configuration.', type: 'invalid_request_error' } }, { status: 400 });
+ const isEmbeddingGemma2 = route.provider === 'cloudflare' && route.model === '@cf/google/embeddinggemma-2';
+ if (messages !== undefined && !isEmbeddingGemma2) return Response.json({ error: { message: 'This embedding model does not support multimodal messages.', type: 'invalid_request_error' } }, { status: 400 });
+ if (isEmbeddingGemma2 && dimensions !== undefined && ![128, 256, 512, 768].includes(dimensions)) return Response.json({ error: { message: '@cf/google/embeddinggemma-2 supports dimensions 128, 256, 512 or 768 only.', type: 'invalid_request_error' } }, { status: 400 });
  const matches = getMatchingUpstreamAccounts(route, accounts);
  if (!matches.length) return Response.json({ error: { message: 'No active upstream account matches this embedding model.', type: 'server_error' } }, { status: 503 });
- const texts = typeof input === 'string' ? [input] : input;
- if (route.provider !== 'openai' && !texts.every(value => typeof value === 'string')) return Response.json({ error: { message: 'This upstream accepts text input only.', type: 'invalid_request_error' } }, { status: 400 });
+ const texts = input === undefined ? [] : typeof input === 'string' ? [input] : input;
+ if (messages === undefined && route.provider !== 'openai' && !isEmbeddingGemma2 && !texts.every(value => typeof value === 'string')) return Response.json({ error: { message: 'This upstream accepts text input only.', type: 'invalid_request_error' } }, { status: 400 });
  let failure = { status: 502, error: 'All matching embedding accounts failed.' };
  for (const account of shuffledUpstreams(matches).slice(0, 3)) {
   if (request.signal.aborted) return Response.json({ error: { message: 'Request cancelled.' } }, { status: 499 });
@@ -2536,8 +2833,15 @@ async function handleEmbeddings(request, env, parsedBody) {
    let url, payload, headers = { 'Content-Type': 'application/json' };
    if (route.provider === 'cloudflare') {
     url = 'https://api.cloudflare.com/client/v4/accounts/' + encodeURIComponent(account.accountId) + '/ai/run/' + cloudflareModelPath(route.model);
-    headers.Authorization = 'Bearer ' + account.apiToken; payload = { text: texts };
-    if (dimensions !== undefined) payload.dimensions = dimensions;
+    headers.Authorization = 'Bearer ' + account.apiToken;
+    if (isEmbeddingGemma2) {
+     payload = messages !== undefined ? { messages } : { input };
+     if (dimensions !== undefined) payload.dimensions = dimensions;
+     if (body.encoding_format !== undefined) payload.encoding_format = encoding_format;
+    } else {
+     payload = { text: texts };
+     if (dimensions !== undefined) payload.dimensions = dimensions;
+    }
    } else if (route.provider === 'openai') {
     url = upstreamEndpoint(account, 'openai', 'embeddings'); headers.Authorization = 'Bearer ' + account.apiToken;
     payload = { model: route.model, input, encoding_format, ...(dimensions === undefined ? {} : { dimensions }), ...(body.user === undefined ? {} : { user: body.user }) };
@@ -2550,16 +2854,25 @@ async function handleEmbeddings(request, env, parsedBody) {
    if (!response.ok) { failure = await upstreamFailure(response, account); if (!shouldRetryUpstream(response.status)) break; continue; }
    const data = await response.json(); let embeddings, usage;
    if (isUpstreamErrorEnvelope(data)) return Response.json({ error: { message: cleanUpstreamError(upstreamErrorMessage(data), account), type: 'server_error' } }, { status: 502 });
+   const expectedCount = multimodal ? multimodal.expectedCount : (typeof input === 'string' || input.every(Number.isInteger) ? 1 : input.length);
    if (route.provider === 'openai') { embeddings = data.data; usage = data.usage || { prompt_tokens: 0, total_tokens: 0 }; }
    else {
     if (route.provider === 'cloudflare' && data.success !== true) return Response.json({ error: { message: 'Cloudflare embedding inference failed.' } }, { status: 502 });
-    const vectors = route.provider === 'cloudflare' ? data.result?.data : data.embeddings?.map(embedding => embedding.values);
-    if (!Array.isArray(vectors) || vectors.length !== texts.length) throw new Error('Invalid embedding output.');
-    embeddings = vectors.map((embedding, index) => ({ object: 'embedding', index, embedding }));
-    const tokens = data.usageMetadata?.promptTokenCount ?? data.usageMetadata?.totalTokenCount ?? texts.reduce((sum, text) => sum + Math.ceil(text.length / 4), 0);
-    usage = { prompt_tokens: tokens, total_tokens: tokens };
+    const cfResult = data.result && typeof data.result === 'object' && !Array.isArray(data.result) ? data.result : data;
+    const rawVectors = route.provider === 'cloudflare' ? cfResult?.data : data.embeddings?.map(embedding => embedding.values);
+    if (!Array.isArray(rawVectors) || rawVectors.length !== expectedCount) throw new Error('Invalid embedding output.');
+    embeddings = route.provider === 'cloudflare' && rawVectors.every(item => item && typeof item === 'object' && !Array.isArray(item))
+     ? rawVectors
+     : rawVectors.map((embedding, index) => ({ object: 'embedding', index, embedding }));
+    const fallbackTokens = multimodal ? multimodal.estimatedTokens
+     : texts.reduce((sum, text) => sum + (typeof text === 'string' ? Math.ceil(text.length / 4) : Array.isArray(text) ? text.length : 1), 0);
+    const cfPromptTokens = cfResult?.usage?.prompt_tokens ?? cfResult?.usage?.total_tokens;
+    const tokens = (route.provider === 'cloudflare' ? cfPromptTokens : undefined)
+     ?? data.usageMetadata?.promptTokenCount ?? data.usageMetadata?.totalTokenCount ?? fallbackTokens;
+    usage = route.provider === 'cloudflare' && cfResult?.usage && typeof cfResult.usage === 'object'
+     ? { prompt_tokens: cfResult.usage.prompt_tokens ?? tokens, total_tokens: cfResult.usage.total_tokens ?? tokens }
+     : { prompt_tokens: tokens, total_tokens: tokens };
    }
-   const expectedCount = typeof input === 'string' || input.every(Number.isInteger) ? 1 : input.length;
    embeddings = validateEmbeddingOutput(embeddings, expectedCount, encoding_format, dimensions);
    return Response.json({ object: 'list', data: embeddings, model, usage });
   } catch (error) { if (error.status === 400) return Response.json({ error: { message: error.message, type: 'invalid_request_error' } }, { status: 400 }); return Response.json({ error: { message: request.signal.aborted ? 'Request cancelled.' : 'Unable to obtain a valid embedding response. The request was not repeated.' } }, { status: request.signal.aborted ? 499 : 502 }); }
@@ -2577,7 +2890,7 @@ function validateEmbeddingOutput(embeddings, expectedCount, encoding, dimensions
   const vector = item.embedding;
   let length, encoded;
   if (typeof vector === 'string' && encoding === 'base64') {
-   if (!vector || vector.length % 4 || !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(vector)) throw new Error('Invalid base64 embedding.');
+   if (!isPaddedBase64(vector)) throw new Error('Invalid base64 embedding.');
    const binary = atob(vector);
    if (!binary.length || binary.length % 4 || btoa(binary) !== vector) throw new Error('Invalid base64 embedding.');
    const bytes = Uint8Array.from(binary, value => value.charCodeAt(0)), view = new DataView(bytes.buffer);
@@ -2599,9 +2912,1811 @@ function validateEmbeddingOutput(embeddings, expectedCount, encoding, dimensions
 function encodeFloatEmbedding(embedding) {
  const bytes = new Uint8Array(embedding.length * 4), view = new DataView(bytes.buffer);
  embedding.forEach((value, index) => view.setFloat32(index * 4, value, true));
- let encoded = '';
- for (let index = 0; index < bytes.length; index += 8192) encoded += String.fromCharCode(...bytes.subarray(index, index + 8192));
- return btoa(encoded);
+ return uint8ToBase64(bytes);
+}
+
+// ----------------------------------------------------
+// 其余 Cloudflare Workers AI 专用端口与统一调度逻辑
+//（Images / Audio TTS & ASR & Realtime / Rerank / Translations / Classifications / System One / Moondream / Responses）
+// ----------------------------------------------------
+function openAIErrorResponse(message, status = 400, { type, code, param } = {}) {
+	const resolvedType = type || (status === 400 ? 'invalid_request_error' : status === 401 ? 'authentication_error' : 'server_error');
+	return Response.json({
+		error: {
+			message,
+			type: resolvedType,
+			...(param !== undefined ? { param } : {}),
+			...(code !== undefined ? { code } : {})
+		}
+	}, { status });
+}
+
+function parseOptionalIntField(value, name, { min = -Infinity, max = Infinity } = {}) {
+	if (value === undefined || value === null || value === '') return undefined;
+	const parsed = typeof value === 'string'
+		? (/^-?\d+$/.test(value.trim()) ? Number(value.trim()) : NaN)
+		: value;
+	if (!Number.isInteger(parsed) || parsed < min || parsed > max) {
+		throw new TypeError(`${name} must be an integer${Number.isFinite(min) ? ` >= ${min}` : ''}${Number.isFinite(max) ? ` <= ${max}` : ''}.`);
+	}
+	return parsed;
+}
+
+function parseOptionalFloatField(value, name, { min = -Infinity, max = Infinity } = {}) {
+	if (value === undefined || value === null || value === '') return undefined;
+	const parsed = typeof value === 'string'
+		? (value.trim() ? Number(value.trim()) : NaN)
+		: value;
+	if (typeof parsed !== 'number' || !Number.isFinite(parsed) || parsed < min || parsed > max) {
+		throw new TypeError(`${name} must be a finite number${Number.isFinite(min) ? ` >= ${min}` : ''}${Number.isFinite(max) ? ` <= ${max}` : ''}.`);
+	}
+	return parsed;
+}
+
+function parseOptionalBoolField(value, name) {
+	if (value === undefined || value === null || value === '') return undefined;
+	if (typeof value === 'boolean') return value;
+	if (value === 'true') return true;
+	if (value === 'false') return false;
+	throw new TypeError(`${name} must be a boolean.`);
+}
+
+async function resolveRouteOrError(model, env) {
+	if (typeof model !== 'string' || !model.trim()) {
+		return { errorResponse: openAIErrorResponse('model must be a non-empty string', 400, { param: 'model' }) };
+	}
+	const trimmed = model.trim();
+	const target = await resolveModelName(trimmed, env);
+	if (!target) {
+		return { errorResponse: openAIErrorResponse(`Model not found: ${model}`, 400, { param: 'model', code: 'model_not_found' }) };
+	}
+	const accounts = await getAccounts(env);
+	const route = parseUpstreamTarget(target, accounts);
+	return { requestedModel: trimmed, target, route, accounts };
+}
+
+async function runWithAccountFailover(route, accounts, clientSignal, defaultError, executeForAccount) {
+	const candidates = getMatchingUpstreamAccounts(route, accounts);
+	if (!candidates.length) {
+		return { ok: false, status: 503, error: 'No active upstream account matches this model.' };
+	}
+	let failure = { success: false, status: 502, error: defaultError };
+	for (const account of shuffledUpstreams(candidates).slice(0, 3)) {
+		if (clientSignal?.aborted) return { ok: false, status: 499, error: 'Request cancelled.' };
+		let requestStarted = false;
+		const markStarted = () => { requestStarted = true; };
+		try {
+			const outcome = await executeForAccount(account, markStarted);
+			if (outcome && outcome.retryResponse) {
+				failure = await upstreamFailure(outcome.retryResponse, account);
+				if (!shouldRetryUpstream(outcome.retryResponse.status)) {
+					return { ok: false, status: failure.status, error: failure.error };
+				}
+				continue;
+			}
+			return { ok: true, response: outcome.response, data: outcome.data, account };
+		} catch (error) {
+			if (error?.status === 400 || (!requestStarted && error instanceof TypeError)) {
+				return { ok: false, status: 400, error: error.message };
+			}
+			return {
+				ok: false,
+				status: clientSignal?.aborted ? 499 : 502,
+				error: clientSignal?.aborted ? 'Request cancelled.' : defaultError
+			};
+		}
+	}
+	return { ok: false, status: failure.status || 502, error: failure.error };
+}
+
+function getMultipartEntries(container, keys) {
+	if (!container) return [];
+	const results = [];
+	for (const key of keys) {
+		if (!Object.hasOwn(container, key)) continue;
+		const val = container[key];
+		if (Array.isArray(val)) results.push(...val);
+		else if (val !== undefined && val !== null) results.push(val);
+	}
+	return results;
+}
+
+function isPlainObject(value) {
+	return !!value && typeof value === 'object' && !Array.isArray(value);
+}
+
+function isSafePublicHttpsUrl(value) {
+	let parsed;
+	try {
+		parsed = new URL(value);
+	} catch (_) {
+		return false;
+	}
+	const hostname = parsed.hostname.toLowerCase();
+	const local = hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]';
+	const privateHost = local || hostname === '0.0.0.0'
+		|| /^(10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(hostname)
+		|| /\.(localhost|local|internal)$/.test(hostname)
+		|| /^\[(fc|fd|fe[89ab]|::1|::)/.test(hostname);
+	return parsed.protocol === 'https:' && !privateHost && !parsed.username && !parsed.password && !!hostname;
+}
+
+// 1. OpenAI Responses API（/v1/responses）
+async function handleResponses(request, env, preParsed = null, overrideModel = null) {
+	let body;
+	if (preParsed) {
+		if (preParsed.kind !== 'json') return openAIErrorResponse('JSON body is required for /v1/responses.', 400);
+		body = preParsed.body;
+	} else {
+		try { body = await readRequestJson(request); }
+		catch (error) { return requestJsonErrorResponse(request, error); }
+	}
+	const model = overrideModel ?? body.model;
+	const hasInput = (typeof body.input === 'string' || Array.isArray(body.input)) && body.input.length > 0;
+	const hasMessages = Array.isArray(body.messages) && body.messages.length > 0;
+	if (body.input !== undefined && body.messages !== undefined) {
+		return openAIErrorResponse('Specify either input or messages.', 400, { param: 'input' });
+	}
+	if (!hasInput && !hasMessages) {
+		return openAIErrorResponse('input (or non-empty messages) is required for /v1/responses.', 400, { param: 'input' });
+	}
+	if (body.stream !== undefined && typeof body.stream !== 'boolean') {
+		return openAIErrorResponse('stream must be a boolean.', 400, { param: 'stream' });
+	}
+	const resolved = await resolveRouteOrError(model, env);
+	if (resolved.errorResponse) return resolved.errorResponse;
+	const { requestedModel, route, accounts } = resolved;
+	if (!['cloudflare', 'openai'].includes(route.provider)) {
+		return openAIErrorResponse('Unsupported upstream protocol for /v1/responses.', 400);
+	}
+	if (route.provider === 'cloudflare') {
+		if (route.model !== '@cf/openai/gpt-oss-120b' && route.model !== '@cf/openai/gpt-oss-20b') {
+			return openAIErrorResponse('Cloudflare /v1/responses only supports @cf/openai/gpt-oss-120b and @cf/openai/gpt-oss-20b.', 400, { param: 'model' });
+		}
+		if (body.stream === true) {
+			return openAIErrorResponse('Cloudflare /ai/v1/responses does not support streaming; use /v1/chat/completions or set stream: false.', 400, { param: 'stream' });
+		}
+		try { validateToolStrictness(body.tools, 'cloudflare', false); }
+		catch (error) { return openAIErrorResponse(error.message, 400); }
+	}
+	const runResult = await runWithAccountFailover(route, accounts, request.signal, 'Unable to obtain a valid response from /v1/responses upstream. The request was not repeated.', async (account, markStarted) => {
+		const isCf = route.provider === 'cloudflare';
+		const stream = !isCf && !!body.stream;
+		const url = isCf
+			? `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(account.accountId)}/ai/v1/responses`
+			: upstreamEndpoint(account, 'openai', 'responses');
+		const headers = {
+			'Content-Type': 'application/json',
+			Accept: stream ? 'text/event-stream' : 'application/json',
+			Authorization: `Bearer ${account.apiToken}`
+		};
+		const upstreamBody = { ...body, model: route.model, ...(isCf ? { stream: false } : {}) };
+		if (hasMessages) {
+			upstreamBody.input = body.messages;
+			delete upstreamBody.messages;
+		}
+		markStarted();
+		const response = await fetchUpstream(url, { headers, body: JSON.stringify(upstreamBody), signal: request.signal }, {}, runtimeFetch(env));
+		if (!response.ok) return { retryResponse: response };
+		if (stream) {
+			if (!response.body) throw new Error('Upstream returned an empty stream.');
+			const contentType = (response.headers.get('content-type') || '').toLowerCase();
+			if (contentType && !contentType.includes('text/event-stream')) {
+				await response.body.cancel().catch(() => {});
+				throw new Error('Upstream returned a non-SSE response for a streaming request.');
+			}
+			const safeStream = sanitizeUpstreamErrorStream(response.body, account, { responsesModel: requestedModel });
+			return {
+				response: new Response(safeStream, {
+					headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' }
+				})
+			};
+		}
+		const data = await response.json();
+		if (isUpstreamErrorEnvelope(data)) {
+			return { response: openAIErrorResponse(cleanUpstreamError(upstreamErrorMessage(data), account), 502) };
+		}
+		const output = isCf && data?.success === true ? data.result : data;
+		if (output?.status === 'failed' || isUpstreamErrorEnvelope(output)) {
+			return { response: openAIErrorResponse(cleanUpstreamError(upstreamErrorMessage(output), account), 502) };
+		}
+		if (!isPlainObject(output) || (!Array.isArray(output.output) && typeof output.output_text !== 'string')) {
+			throw new Error('Upstream returned an invalid response envelope.');
+		}
+		if (output.model !== undefined) output.model = requestedModel;
+		return { response: Response.json(output) };
+	});
+	if (!runResult.ok) return openAIErrorResponse(runResult.error, runResult.status);
+	return runResult.response;
+}
+
+// 2. 图像生成与图像编辑接口（/v1/images/generations & /v1/images/edits）
+async function handleImages(request, env, isEdit = false, preParsed = null, overrideModel = null) {
+	let parsed = preParsed;
+	if (!parsed) {
+		try { parsed = await readRequestPayload(request); }
+		catch (error) { return requestJsonErrorResponse(request, error); }
+	}
+	const src = parsed.kind === 'multipart' ? parsed.fields : parsed.body;
+	const files = parsed.kind === 'multipart' ? parsed.files : null;
+	const model = overrideModel ?? src.model;
+	const resolved = await resolveRouteOrError(model, env);
+	if (resolved.errorResponse) return resolved.errorResponse;
+	const { route, accounts } = resolved;
+	if (!['cloudflare', 'openai'].includes(route.provider)) {
+		return openAIErrorResponse('Unsupported upstream protocol for images.', 400);
+	}
+
+	let prompt, n, responseFormat, width, height, steps, numSteps, guidance, seed, negativePrompt;
+	let decodedImages = [];
+	try {
+		prompt = src.prompt;
+		if (typeof prompt !== 'string' || !prompt.trim()) {
+			throw new TypeError('prompt must be a non-empty string.');
+		}
+		n = parseOptionalIntField(src.n, 'n', { min: 1, max: 10 });
+		responseFormat = src.response_format ? String(src.response_format).trim().toLowerCase() : 'b64_json';
+		if (src.size !== undefined && src.size !== '') {
+			const sizeMatch = /^(\d+)x(\d+)$/i.exec(String(src.size).trim());
+			if (!sizeMatch) throw new TypeError('size must match WIDTHxHEIGHT (e.g. 1024x1024).');
+			width = Number(sizeMatch[1]);
+			height = Number(sizeMatch[2]);
+			if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1) {
+				throw new TypeError('size dimensions must be positive integers.');
+			}
+		}
+		const explicitW = parseOptionalIntField(src.width, 'width', { min: 1 });
+		const explicitH = parseOptionalIntField(src.height, 'height', { min: 1 });
+		if (width !== undefined && explicitW !== undefined && width !== explicitW) throw new TypeError('size conflicts with width.');
+		if (height !== undefined && explicitH !== undefined && height !== explicitH) throw new TypeError('size conflicts with height.');
+		width = explicitW ?? width;
+		height = explicitH ?? height;
+		steps = parseOptionalIntField(src.steps, 'steps', { min: 1 });
+		numSteps = parseOptionalIntField(src.num_steps, 'num_steps', { min: 1 });
+		guidance = parseOptionalFloatField(src.guidance, 'guidance', { min: 0 });
+		seed = parseOptionalIntField(src.seed, 'seed', { min: 0 });
+		if (src.negative_prompt !== undefined && src.negative_prompt !== '') {
+			if (typeof src.negative_prompt !== 'string') throw new TypeError('negative_prompt must be a string.');
+			negativePrompt = src.negative_prompt;
+		}
+		const hasMask = (files && Object.hasOwn(files, 'mask')) || (src.mask !== undefined && src.mask !== '');
+		if (route.provider === 'cloudflare') {
+			if (hasMask) throw new TypeError('Cloudflare image models do not support mask-based inpainting.');
+			if (n !== undefined && n !== 1) throw new TypeError('Cloudflare image models only support n=1 per request.');
+			if (!['b64_json', 'binary'].includes(responseFormat)) {
+				throw new TypeError('Cloudflare image models only support response_format "b64_json" or "binary".');
+			}
+		} else if (!['b64_json', 'url'].includes(responseFormat)) {
+			throw new TypeError('OpenAI image models support response_format "b64_json" or "url".');
+		}
+		const rawImages = [
+			...getMultipartEntries(files, ['image', 'image[]', 'images', 'input_image_0', 'input_image_1', 'input_image_2', 'input_image_3']),
+			...getMultipartEntries(src, ['image', 'images', 'input_image_0', 'input_image_1', 'input_image_2', 'input_image_3'])
+		];
+		for (const item of rawImages) {
+			if (item === '') continue;
+			decodedImages.push(await decodeBinaryInput(item, 'image'));
+		}
+		if (route.provider === 'cloudflare' && decodedImages.length > 4) {
+			throw new TypeError('Cloudflare flux-2 models accept at most 4 input images (input_image_0..3).');
+		}
+	} catch (error) {
+		return openAIErrorResponse(error.message, 400);
+	}
+
+	let cfPrepared = null;
+	if (route.provider === 'cloudflare') {
+		try {
+			const flux2Models = new Set(['@cf/black-forest-labs/flux-2-dev', '@cf/black-forest-labs/flux-2-klein-4b', '@cf/black-forest-labs/flux-2-klein-9b']);
+			if (flux2Models.has(route.model)) {
+				if (isEdit && decodedImages.length === 0) {
+					throw new TypeError('Image edit requests require at least one input image.');
+				}
+				if (negativePrompt !== undefined) {
+					throw new TypeError(`${route.model} does not support negative_prompt.`);
+				}
+				const form = new FormData();
+				form.append('prompt', prompt);
+				if (width !== undefined) form.append('width', String(width));
+				if (height !== undefined) form.append('height', String(height));
+				const effectiveSteps = steps ?? numSteps;
+				if (effectiveSteps !== undefined) form.append('steps', String(effectiveSteps));
+				if (guidance !== undefined) form.append('guidance', String(guidance));
+				if (seed !== undefined) form.append('seed', String(seed));
+				decodedImages.forEach((img, index) => {
+					const mime = img.mimeType !== 'application/octet-stream' ? img.mimeType : 'image/png';
+					form.append(`input_image_${index}`, new Blob([img.bytes], { type: mime }), img.name || `image_${index}.png`);
+				});
+				const serialized = new Response(form);
+				cfPrepared = {
+					body: await serialized.arrayBuffer(),
+					contentType: serialized.headers.get('content-type')
+				};
+			} else {
+				if (isEdit || decodedImages.length > 0) {
+					throw new TypeError(`Model ${route.model} does not support image editing or reference images; use flux-2-dev, flux-2-klein-4b, or flux-2-klein-9b.`);
+				}
+				let cfJson;
+				if (route.model === '@cf/black-forest-labs/flux-1-schnell') {
+					if (prompt.length > 2048) throw new TypeError('@cf/black-forest-labs/flux-1-schnell prompt must be <= 2048 characters.');
+					if (width !== undefined || height !== undefined || guidance !== undefined || seed !== undefined || negativePrompt !== undefined) {
+						throw new TypeError('@cf/black-forest-labs/flux-1-schnell only accepts prompt and steps (1..8).');
+					}
+					const effectiveSteps = steps ?? numSteps;
+					if (effectiveSteps !== undefined && (effectiveSteps < 1 || effectiveSteps > 8)) {
+						throw new TypeError('@cf/black-forest-labs/flux-1-schnell steps must be between 1 and 8.');
+					}
+					cfJson = { prompt, ...(effectiveSteps !== undefined ? { steps: effectiveSteps } : {}) };
+				} else if (route.model === '@cf/leonardo/lucid-origin') {
+					if (negativePrompt !== undefined) throw new TypeError('@cf/leonardo/lucid-origin does not support negative_prompt.');
+					if (width !== undefined && width > 2500) throw new TypeError('@cf/leonardo/lucid-origin width must be <= 2500.');
+					if (height !== undefined && height > 2500) throw new TypeError('@cf/leonardo/lucid-origin height must be <= 2500.');
+					if (guidance !== undefined && (guidance < 0 || guidance > 10)) throw new TypeError('@cf/leonardo/lucid-origin guidance must be between 0 and 10.');
+					if (steps !== undefined && steps > 40) throw new TypeError('@cf/leonardo/lucid-origin steps must be between 1 and 40.');
+					if (numSteps !== undefined && numSteps > 40) throw new TypeError('@cf/leonardo/lucid-origin num_steps must be between 1 and 40.');
+					cfJson = {
+						prompt,
+						...(guidance !== undefined ? { guidance } : {}),
+						...(seed !== undefined ? { seed } : {}),
+						...(width !== undefined ? { width } : {}),
+						...(height !== undefined ? { height } : {}),
+						...(steps !== undefined ? { steps } : {}),
+						...(numSteps !== undefined ? { num_steps: numSteps } : {})
+					};
+				} else if (route.model === '@cf/leonardo/phoenix-1.0') {
+					if (width !== undefined && width > 2048) throw new TypeError('@cf/leonardo/phoenix-1.0 width must be <= 2048.');
+					if (height !== undefined && height > 2048) throw new TypeError('@cf/leonardo/phoenix-1.0 height must be <= 2048.');
+					if (guidance !== undefined && (guidance < 2 || guidance > 10)) throw new TypeError('@cf/leonardo/phoenix-1.0 guidance must be between 2 and 10.');
+					const effectiveNumSteps = numSteps ?? steps;
+					if (effectiveNumSteps !== undefined && (effectiveNumSteps < 1 || effectiveNumSteps > 50)) {
+						throw new TypeError('@cf/leonardo/phoenix-1.0 num_steps must be between 1 and 50.');
+					}
+					cfJson = {
+						prompt,
+						...(guidance !== undefined ? { guidance } : {}),
+						...(seed !== undefined ? { seed } : {}),
+						...(width !== undefined ? { width } : {}),
+						...(height !== undefined ? { height } : {}),
+						...(effectiveNumSteps !== undefined ? { num_steps: effectiveNumSteps } : {}),
+						...(negativePrompt !== undefined ? { negative_prompt: negativePrompt } : {})
+					};
+				} else {
+					throw new TypeError(`Model ${route.model} is not a supported Cloudflare image generation model.`);
+				}
+				cfPrepared = { body: JSON.stringify(cfJson), contentType: 'application/json' };
+			}
+		} catch (error) {
+			return openAIErrorResponse(error.message, 400);
+		}
+	}
+
+	const runResult = await runWithAccountFailover(route, accounts, request.signal, 'Unable to obtain a valid image response from upstream. The request was not repeated.', async (account, markStarted) => {
+		if (route.provider === 'cloudflare') {
+			const url = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(account.accountId)}/ai/run/${cloudflareModelPath(route.model)}`;
+			const headers = { Authorization: `Bearer ${account.apiToken}`, 'Content-Type': cfPrepared.contentType };
+			markStarted();
+			const response = await fetchUpstream(url, { headers, body: cfPrepared.body, signal: request.signal }, {}, runtimeFetch(env));
+			if (!response.ok) return { retryResponse: response };
+			const ct = (response.headers.get('content-type') || '').toLowerCase();
+			if (ct.startsWith('image/') || ct.startsWith('application/octet-stream')) {
+				const bytes = new Uint8Array(await response.arrayBuffer());
+				if (!bytes.byteLength) throw new Error('Upstream returned an empty image.');
+				if (responseFormat === 'binary') {
+					return { response: new Response(bytes, { headers: { 'Content-Type': ct.startsWith('image/') ? ct : 'image/jpeg' } }) };
+				}
+				return { response: Response.json({ created: Math.floor(Date.now() / 1000), data: [{ b64_json: uint8ToBase64(bytes) }] }) };
+			}
+			const data = await response.json();
+			if (isUpstreamErrorEnvelope(data)) {
+				return { response: openAIErrorResponse(cleanUpstreamError(upstreamErrorMessage(data), account), 502) };
+			}
+			const b64 = data?.result?.image || data?.image || data?.data?.[0]?.b64_json;
+			if (typeof b64 !== 'string' || !b64.length) throw new Error('Upstream returned an invalid image payload.');
+			const cleanB64 = b64.replace(/^data:image\/[a-z0-9.+-]+;base64,/i, '');
+			if (responseFormat === 'binary') {
+				const decoded = decodeStrictBase64(cleanB64, 'image');
+				return { response: new Response(decoded.bytes, { headers: { 'Content-Type': 'image/jpeg' } }) };
+			}
+			return { response: Response.json({ created: Math.floor(Date.now() / 1000), data: [{ b64_json: cleanB64 }] }) };
+		}
+
+		// OpenAI upstream passthrough
+		const url = upstreamEndpoint(account, 'openai', isEdit ? 'images/edits' : 'images/generations');
+		let upstreamBody, contentType;
+		if (parsed.kind === 'multipart') {
+			const form = new FormData();
+			for (const [k, v] of parsed.formData.entries()) {
+				form.append(k, k === 'model' ? route.model : v);
+			}
+			if (!parsed.formData.has('model')) form.append('model', route.model);
+			const serialized = new Response(form);
+			upstreamBody = await serialized.arrayBuffer();
+			contentType = serialized.headers.get('content-type');
+		} else {
+			upstreamBody = JSON.stringify({ ...parsed.body, model: route.model });
+			contentType = 'application/json';
+		}
+		const headers = { Authorization: `Bearer ${account.apiToken}`, 'Content-Type': contentType };
+		markStarted();
+		const response = await fetchUpstream(url, { headers, body: upstreamBody, signal: request.signal }, {}, runtimeFetch(env));
+		if (!response.ok) return { retryResponse: response };
+		const data = await response.json();
+		if (isUpstreamErrorEnvelope(data)) {
+			return { response: openAIErrorResponse(cleanUpstreamError(upstreamErrorMessage(data), account), 502) };
+		}
+		if (!Array.isArray(data?.data)) throw new Error('Upstream returned an invalid image payload.');
+		return { response: Response.json(data) };
+	});
+	if (!runResult.ok) return openAIErrorResponse(runResult.error, runResult.status);
+	return runResult.response;
+}
+
+// 3. 文本转语音 TTS 接口（/v1/audio/speech）
+const CLOUDFLARE_TTS_MODELS = {
+	'@cf/deepgram/aura-1': {
+		defaultSpeaker: 'angus',
+		speakers: new Set(['angus', 'asteria', 'arcas', 'orion', 'orpheus', 'athena', 'luna', 'zeus', 'perseus', 'helios', 'hera', 'stella']),
+		aliases: { alloy: 'luna', echo: 'orion', fable: 'angus', onyx: 'zeus', nova: 'asteria', shimmer: 'stella', ash: 'orpheus', ballad: 'arcas', coral: 'athena', sage: 'hera', verse: 'helios' }
+	},
+	'@cf/deepgram/aura-2-en': {
+		defaultSpeaker: 'luna',
+		speakers: new Set(['amalthea', 'andromeda', 'apollo', 'arcas', 'aries', 'asteria', 'athena', 'atlas', 'aurora', 'callista', 'cora', 'cordelia', 'delia', 'draco', 'electra', 'harmonia', 'helena', 'hera', 'hermes', 'hyperion', 'iris', 'janus', 'juno', 'jupiter', 'luna', 'mars', 'minerva', 'neptune', 'odysseus', 'ophelia', 'orion', 'orpheus', 'pandora', 'phoebe', 'pluto', 'saturn', 'thalia', 'theia', 'vesta', 'zeus']),
+		aliases: { alloy: 'luna', echo: 'orion', fable: 'atlas', onyx: 'zeus', nova: 'asteria', shimmer: 'aurora', ash: 'orpheus', ballad: 'arcas', coral: 'athena', sage: 'hera', verse: 'apollo' }
+	},
+	'@cf/deepgram/aura-2-es': {
+		defaultSpeaker: 'aquila',
+		speakers: new Set(['sirio', 'nestor', 'carina', 'celeste', 'alvaro', 'diana', 'aquila', 'selena', 'estrella', 'javier']),
+		aliases: { alloy: 'aquila', echo: 'alvaro', fable: 'nestor', onyx: 'sirio', nova: 'celeste', shimmer: 'estrella', ash: 'javier', ballad: 'carina', coral: 'diana', sage: 'selena', verse: 'aquila' }
+	}
+};
+
+async function handleAudioSpeech(request, env, preParsed = null, overrideModel = null) {
+	let body;
+	if (preParsed) {
+		if (preParsed.kind !== 'json') return openAIErrorResponse('JSON body is required for /v1/audio/speech.', 400);
+		body = preParsed.body;
+	} else {
+		try { body = await readRequestJson(request); }
+		catch (error) { return requestJsonErrorResponse(request, error); }
+	}
+	const text = body.input ?? body.text;
+	if (typeof text !== 'string' || !text.trim()) {
+		return openAIErrorResponse('input (or text) must be a non-empty string.', 400, { param: 'input' });
+	}
+	const model = overrideModel ?? body.model;
+	const resolved = await resolveRouteOrError(model, env);
+	if (resolved.errorResponse) return resolved.errorResponse;
+	const { route, accounts } = resolved;
+	if (!['cloudflare', 'openai'].includes(route.provider)) {
+		return openAIErrorResponse('Unsupported upstream protocol for /v1/audio/speech.', 400);
+	}
+
+	let cfBody = null;
+	let audioMime = 'audio/mpeg';
+	if (route.provider === 'cloudflare') {
+		const spec = CLOUDFLARE_TTS_MODELS[route.model];
+		if (!spec) {
+			return openAIErrorResponse(`Model ${route.model} is not a supported Cloudflare text-to-speech model.`, 400, { param: 'model' });
+		}
+		if (body.speed !== undefined && Number(body.speed) !== 1) {
+			return openAIErrorResponse('Cloudflare Deepgram Aura TTS models do not support speed adjustment.', 400, { param: 'speed' });
+		}
+		let speaker = spec.defaultSpeaker;
+		if (body.speaker !== undefined) {
+			if (typeof body.speaker !== 'string' || !spec.speakers.has(body.speaker.trim().toLowerCase())) {
+				return openAIErrorResponse(`Unsupported speaker "${body.speaker}" for ${route.model}.`, 400, { param: 'speaker' });
+			}
+			speaker = body.speaker.trim().toLowerCase();
+		} else if (body.voice !== undefined) {
+			if (typeof body.voice !== 'string' || !body.voice.trim()) {
+				return openAIErrorResponse('voice must be a non-empty string.', 400, { param: 'voice' });
+			}
+			const v = body.voice.trim().toLowerCase();
+			if (spec.speakers.has(v)) speaker = v;
+			else if (Object.hasOwn(spec.aliases, v) && spec.speakers.has(spec.aliases[v])) speaker = spec.aliases[v];
+			else return openAIErrorResponse(`Unsupported voice "${body.voice}" for ${route.model}.`, 400, { param: 'voice' });
+		}
+		const allowedEncodings = new Set(['linear16', 'flac', 'mulaw', 'alaw', 'mp3', 'opus', 'aac']);
+		const allowedContainers = new Set(['none', 'wav', 'ogg']);
+		const formatMap = {
+			mp3: { encoding: 'mp3', mime: 'audio/mpeg' },
+			wav: { encoding: 'linear16', container: 'wav', mime: 'audio/wav' },
+			opus: { encoding: 'opus', container: 'ogg', mime: 'audio/ogg' },
+			flac: { encoding: 'flac', mime: 'audio/flac' },
+			aac: { encoding: 'aac', mime: 'audio/aac' },
+			pcm: { encoding: 'linear16', container: 'none', mime: 'audio/pcm' }
+		};
+		let encoding = body.encoding ? String(body.encoding).trim().toLowerCase() : undefined;
+		let container = body.container ? String(body.container).trim().toLowerCase() : undefined;
+		if (body.response_format !== undefined) {
+			const fmt = formatMap[String(body.response_format).trim().toLowerCase()];
+			if (!fmt) return openAIErrorResponse(`Unsupported response_format "${body.response_format}" for Cloudflare TTS.`, 400, { param: 'response_format' });
+			if (encoding && encoding !== fmt.encoding) return openAIErrorResponse('encoding conflicts with response_format.', 400);
+			if (container && fmt.container && container !== fmt.container) return openAIErrorResponse('container conflicts with response_format.', 400);
+			encoding = fmt.encoding;
+			container = container ?? fmt.container;
+			audioMime = fmt.mime;
+		} else {
+			if (encoding && !allowedEncodings.has(encoding)) return openAIErrorResponse(`Unsupported encoding "${encoding}".`, 400, { param: 'encoding' });
+			if (container && !allowedContainers.has(container)) return openAIErrorResponse(`Unsupported container "${container}".`, 400, { param: 'container' });
+			if (container === 'wav') audioMime = 'audio/wav';
+			else if (container === 'ogg' || encoding === 'opus') audioMime = 'audio/ogg';
+			else if (encoding === 'flac') audioMime = 'audio/flac';
+			else if (encoding === 'aac') audioMime = 'audio/aac';
+			else if (encoding === 'linear16') audioMime = 'audio/pcm';
+		}
+		let sampleRate, bitRate;
+		try {
+			sampleRate = parseOptionalIntField(body.sample_rate, 'sample_rate', { min: 1 });
+			bitRate = parseOptionalIntField(body.bit_rate, 'bit_rate', { min: 1 });
+		} catch (error) {
+			return openAIErrorResponse(error.message, 400);
+		}
+		cfBody = {
+			text,
+			speaker,
+			...(encoding ? { encoding } : {}),
+			...(container ? { container } : {}),
+			...(sampleRate !== undefined ? { sample_rate: sampleRate } : {}),
+			...(bitRate !== undefined ? { bit_rate: bitRate } : {})
+		};
+	}
+
+	const runResult = await runWithAccountFailover(route, accounts, request.signal, 'Unable to obtain a valid audio response from upstream. The request was not repeated.', async (account, markStarted) => {
+		const isCf = route.provider === 'cloudflare';
+		const url = isCf
+			? `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(account.accountId)}/ai/run/${cloudflareModelPath(route.model)}`
+			: upstreamEndpoint(account, 'openai', 'audio/speech');
+		const upstreamBody = isCf ? cfBody : { ...body, model: route.model };
+		const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${account.apiToken}` };
+		markStarted();
+		const response = await fetchUpstream(url, { headers, body: JSON.stringify(upstreamBody), signal: request.signal }, {}, runtimeFetch(env));
+		if (!response.ok) return { retryResponse: response };
+		const ct = (response.headers.get('content-type') || '').toLowerCase();
+		if (ct.includes('application/json')) {
+			const data = await response.json();
+			if (isUpstreamErrorEnvelope(data)) {
+				return { response: openAIErrorResponse(cleanUpstreamError(upstreamErrorMessage(data), account), 502) };
+			}
+			const b64 = data?.result?.audio ?? data?.audio;
+			if (typeof b64 !== 'string' || !b64.length) throw new Error('Upstream returned an invalid audio payload.');
+			const decoded = decodeStrictBase64(b64, 'audio');
+			return { response: new Response(decoded.bytes, { headers: { 'Content-Type': audioMime } }) };
+		}
+		return { response: new Response(response.body, { headers: { 'Content-Type': ct || audioMime } }) };
+	});
+	if (!runResult.ok) return openAIErrorResponse(runResult.error, runResult.status);
+	return runResult.response;
+}
+
+// 4. 实时 WebSocket ASR（@cf/deepgram/flux & @cf/deepgram/nova-3）
+const FLUX_QUERY_PARAMS = new Set(['encoding', 'sample_rate', 'eager_eot_threshold', 'eot_threshold', 'eot_timeout_ms', 'keyterm', 'mip_opt_out', 'tag']);
+const NOVA3_QUERY_PARAMS = new Set([
+	'custom_topic_mode', 'custom_topic', 'custom_intent_mode', 'custom_intent',
+	'detect_entities', 'detect_language', 'diarize', 'dictation', 'encoding', 'extra',
+	'filler_words', 'keyterm', 'keywords', 'language', 'measurements', 'mip_opt_out',
+	'mode', 'multichannel', 'numerals', 'paragraphs', 'profanity_filter', 'punctuate',
+	'redact', 'replace', 'search', 'sentiment', 'smart_format', 'topics', 'utterances',
+	'utt_split', 'channels', 'interim_results', 'endpointing', 'vad_events', 'utterance_end_ms'
+]);
+
+async function handleAudioRealtimeWebSocket(request, env, pathModel) {
+	if (request.method !== 'GET') {
+		return openAIErrorResponse('WebSocket handshakes require GET.', 405);
+	}
+	if ((request.headers.get('upgrade') || '').toLowerCase() !== 'websocket') {
+		return openAIErrorResponse('WebSocket upgrade required (Upgrade: websocket).', 426);
+	}
+	const url = new URL(request.url);
+	const model = pathModel || url.searchParams.get('model')
+		|| (url.pathname === '/v1/audio/transcriptions' ? '@cf/deepgram/nova-3' : '@cf/deepgram/flux');
+	const resolved = await resolveRouteOrError(model, env);
+	if (resolved.errorResponse) return resolved.errorResponse;
+	const { route, accounts } = resolved;
+	if (route.provider !== 'cloudflare' || (route.model !== '@cf/deepgram/flux' && route.model !== '@cf/deepgram/nova-3')) {
+		return openAIErrorResponse('WebSocket real-time ASR only supports @cf/deepgram/flux and @cf/deepgram/nova-3.', 400, { param: 'model' });
+	}
+	const forwardParams = new URLSearchParams();
+	const allowed = route.model === '@cf/deepgram/flux' ? FLUX_QUERY_PARAMS : NOVA3_QUERY_PARAMS;
+	for (const [key, value] of url.searchParams.entries()) {
+		if (['model', 'key', 'api_key'].includes(key)) continue;
+		if (!allowed.has(key)) {
+			return openAIErrorResponse(`Unsupported WebSocket query parameter "${key}" for ${route.model}.`, 400);
+		}
+		forwardParams.append(key, value);
+	}
+	if (route.model === '@cf/deepgram/flux') {
+		const encoding = forwardParams.get('encoding') || 'linear16';
+		if (encoding !== 'linear16') {
+			return openAIErrorResponse('@cf/deepgram/flux only supports encoding=linear16.', 400);
+		}
+		forwardParams.set('encoding', encoding);
+		const sampleRate = forwardParams.get('sample_rate') || '16000';
+		if (!/^[0-9]+$/.test(sampleRate) || Number(sampleRate) <= 0) {
+			return openAIErrorResponse('@cf/deepgram/flux sample_rate must be a positive integer.', 400);
+		}
+		forwardParams.set('sample_rate', sampleRate);
+	}
+	const qs = forwardParams.toString();
+	const runResult = await runWithAccountFailover(route, accounts, request.signal, 'Unable to establish upstream WebSocket session.', async (account, markStarted) => {
+		const upstreamUrl = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(account.accountId)}/ai/run/${cloudflareModelPath(route.model)}${qs ? '?' + qs : ''}`;
+		const headers = new Headers();
+		for (const headerName of ['upgrade', 'connection', 'sec-websocket-key', 'sec-websocket-version', 'sec-websocket-protocol', 'sec-websocket-extensions']) {
+			const val = request.headers.get(headerName);
+			if (val) headers.set(headerName, val);
+		}
+		if (!headers.has('upgrade')) headers.set('Upgrade', 'websocket');
+		headers.set('Authorization', `Bearer ${account.apiToken}`);
+		markStarted();
+		const response = await fetchUpstream(upstreamUrl, { method: 'GET', headers, signal: request.signal }, {}, runtimeFetch(env));
+		if (response.status === 101 && response.webSocket) return { response };
+		if (response.status >= 400) return { retryResponse: response };
+		void response.body?.cancel().catch(() => {});
+		throw new Error('Upstream did not upgrade to WebSocket.');
+	});
+	if (!runResult.ok) return openAIErrorResponse(runResult.error, runResult.status);
+	return runResult.response;
+}
+
+function vttToSrt(vtt) {
+	const blocks = vtt.trim().replace(/\r\n?/g, '\n').split(/\n[ \t]*\n+/);
+	const cues = [];
+	const timestamp = value => (value.split(':').length === 2 ? '00:' : '') + value.replace('.', ',');
+	for (const block of blocks) {
+		if (!block || /^(?:WEBVTT|NOTE|STYLE|REGION)(?:\s|$)/.test(block)) continue;
+		const lines = block.split('\n');
+		const index = lines[0].includes('-->') ? 0 : 1;
+		const times = /^(\d{2,}:\d{2}(?::\d{2})?\.\d{3})\s+-->\s+(\d{2,}:\d{2}(?::\d{2})?\.\d{3})(?:\s.*)?$/.exec(lines[index]);
+		if (!times) throw new Error('Invalid WebVTT cue timing.');
+		cues.push([String(cues.length + 1), timestamp(times[1]) + ' --> ' + timestamp(times[2]), ...lines.slice(index + 1)].join('\n'));
+	}
+	return cues.length ? cues.join('\n\n') + '\n' : '';
+}
+
+// 5. 语音识别 ASR 与语音翻译（/v1/audio/transcriptions & /v1/audio/translations）
+async function handleAudioTranscription(request, env, isTranslation = false, preParsed = null, overrideModel = null) {
+	if (!isTranslation && (request.headers.get('upgrade') || '').toLowerCase() === 'websocket') {
+		return handleAudioRealtimeWebSocket(request, env, overrideModel);
+	}
+	const url = new URL(request.url);
+	const rawContentType = (request.headers.get('content-type') || '').toLowerCase();
+	let fields = Object.create(null);
+	let files = null;
+	let audioInput = null;
+	let rawAudioMime = null;
+
+	if (!preParsed && (rawContentType.startsWith('audio/') || rawContentType.startsWith('application/octet-stream'))) {
+		let bytes;
+		try { bytes = await readRequestBytes(request); }
+		catch (error) { return requestJsonErrorResponse(request, error); }
+		audioInput = bytes;
+		rawAudioMime = rawContentType.split(';')[0].trim();
+		for (const [k, v] of url.searchParams.entries()) fields[k] = v;
+	} else {
+		let parsed = preParsed;
+		if (!parsed) {
+			try { parsed = await readRequestPayload(request); }
+			catch (error) { return requestJsonErrorResponse(request, error); }
+		}
+		fields = parsed.kind === 'multipart' ? parsed.fields : parsed.body;
+		files = parsed.kind === 'multipart' ? parsed.files : null;
+		audioInput = getMultipartEntries(files, ['file', 'audio'])[0] ?? fields.audio ?? fields.file;
+	}
+
+	const model = overrideModel ?? fields.model;
+	const resolved = await resolveRouteOrError(model, env);
+	if (resolved.errorResponse) return resolved.errorResponse;
+	const { route, accounts } = resolved;
+	if (!['cloudflare', 'openai'].includes(route.provider)) {
+		return openAIErrorResponse('Unsupported upstream protocol for audio transcription.', 400);
+	}
+
+	let decodedAudio;
+	try {
+		if (!audioInput) throw new TypeError('Audio file or base64 audio data is required.');
+		decodedAudio = await decodeBinaryInput(audioInput, 'audio');
+	} catch (error) {
+		return openAIErrorResponse(error.message, 400);
+	}
+	const responseFormat = fields.response_format ? String(fields.response_format).trim().toLowerCase() : 'json';
+	if (!['json', 'text', 'verbose_json', 'vtt', 'srt'].includes(responseFormat)) {
+		return openAIErrorResponse(`Unsupported response_format "${responseFormat}".`, 400, { param: 'response_format' });
+	}
+	const prompt = fields.initial_prompt ?? fields.prompt;
+	const language = fields.language;
+	const requestedTask = fields.task ? String(fields.task).trim().toLowerCase() : undefined;
+
+	let cfRequest = null;
+	if (route.provider === 'cloudflare') {
+		try {
+			if (route.model === '@cf/deepgram/flux') {
+				throw new TypeError('@cf/deepgram/flux requires a WebSocket upgrade connection on /v1/audio/realtime or /v1/audio/transcriptions.');
+			} else if (route.model === '@cf/openai/whisper') {
+				if (isTranslation || requestedTask === 'translate') {
+					throw new TypeError('@cf/openai/whisper does not accept task=translate via /v1/audio/translations; use @cf/openai/whisper-large-v3-turbo.');
+				}
+				if (language || prompt) {
+					throw new TypeError('@cf/openai/whisper does not accept language or prompt parameters; use @cf/openai/whisper-large-v3-turbo.');
+				}
+				cfRequest = {
+					query: '',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({ audio: Array.from(decodedAudio.bytes) })
+				};
+			} else if (route.model === '@cf/openai/whisper-large-v3-turbo') {
+				const task = isTranslation ? 'translate' : (requestedTask || 'transcribe');
+				if (task !== 'transcribe' && task !== 'translate') {
+					throw new TypeError('task must be "transcribe" or "translate".');
+				}
+				const vadFilter = parseOptionalBoolField(fields.vad_filter, 'vad_filter');
+				const beamSize = parseOptionalIntField(fields.beam_size, 'beam_size', { min: 1 });
+				const condPrev = parseOptionalBoolField(fields.condition_on_previous_text, 'condition_on_previous_text');
+				const noSpeech = parseOptionalFloatField(fields.no_speech_threshold, 'no_speech_threshold');
+				const compRatio = parseOptionalFloatField(fields.compression_ratio_threshold, 'compression_ratio_threshold');
+				const logProb = parseOptionalFloatField(fields.log_prob_threshold, 'log_prob_threshold');
+				const hallucination = parseOptionalFloatField(fields.hallucination_silence_threshold, 'hallucination_silence_threshold');
+				cfRequest = {
+					query: '',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({
+						audio: decodedAudio.base64,
+						task,
+						...(language ? { language: String(language) } : {}),
+						...(prompt ? { initial_prompt: String(prompt) } : {}),
+						...(fields.prefix ? { prefix: String(fields.prefix) } : {}),
+						...(vadFilter !== undefined ? { vad_filter: vadFilter } : {}),
+						...(beamSize !== undefined ? { beam_size: beamSize } : {}),
+						...(condPrev !== undefined ? { condition_on_previous_text: condPrev } : {}),
+						...(noSpeech !== undefined ? { no_speech_threshold: noSpeech } : {}),
+						...(compRatio !== undefined ? { compression_ratio_threshold: compRatio } : {}),
+						...(logProb !== undefined ? { log_prob_threshold: logProb } : {}),
+						...(hallucination !== undefined ? { hallucination_silence_threshold: hallucination } : {})
+					})
+				};
+			} else if (route.model === '@cf/deepgram/nova-3') {
+				if (isTranslation || requestedTask === 'translate') {
+					throw new TypeError('@cf/deepgram/nova-3 does not support speech translation; use @cf/openai/whisper-large-v3-turbo.');
+				}
+				if (responseFormat === 'vtt' || responseFormat === 'srt') {
+					throw new TypeError('@cf/deepgram/nova-3 does not return VTT or SRT subtitles.');
+				}
+				const qs = new URLSearchParams();
+				for (const [k, v] of Object.entries(fields)) {
+					if (['model', 'file', 'audio', 'response_format', 'prompt'].includes(k) || v === undefined || v === '') continue;
+					if (!NOVA3_QUERY_PARAMS.has(k)) throw new TypeError(`Unsupported parameter "${k}" for @cf/deepgram/nova-3.`);
+					qs.append(k, String(v));
+				}
+				const audioContentType = rawAudioMime && rawAudioMime !== 'application/octet-stream'
+					? rawAudioMime
+					: decodedAudio.mimeType !== 'application/octet-stream' ? decodedAudio.mimeType : 'audio/wav';
+				cfRequest = {
+					query: qs.toString() ? '?' + qs.toString() : '',
+					headers: { 'Content-Type': audioContentType },
+					body: decodedAudio.bytes
+				};
+			} else {
+				throw new TypeError(`Model ${route.model} is not a supported Cloudflare speech recognition model.`);
+			}
+		} catch (error) {
+			return openAIErrorResponse(error.message, 400);
+		}
+	}
+
+	const runResult = await runWithAccountFailover(route, accounts, request.signal, 'Unable to obtain a valid transcription response from upstream. The request was not repeated.', async (account, markStarted) => {
+		if (route.provider === 'cloudflare') {
+			const upstreamUrl = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(account.accountId)}/ai/run/${cloudflareModelPath(route.model)}${cfRequest.query}`;
+			const headers = { ...cfRequest.headers, Authorization: `Bearer ${account.apiToken}` };
+			markStarted();
+			const response = await fetchUpstream(upstreamUrl, { headers, body: cfRequest.body, signal: request.signal }, {}, runtimeFetch(env));
+			if (!response.ok) return { retryResponse: response };
+			const data = await response.json();
+			if (isUpstreamErrorEnvelope(data)) {
+				return { response: openAIErrorResponse(cleanUpstreamError(upstreamErrorMessage(data), account), 502) };
+			}
+			const res = data?.result && typeof data.result === 'object' ? data.result : data;
+			const alt = res?.results?.channels?.[0]?.alternatives?.[0];
+			const text = alt?.transcript ?? res?.text;
+			if (typeof text !== 'string') throw new Error('Upstream returned an invalid transcription envelope.');
+			if (responseFormat === 'text') {
+				return { response: new Response(text, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } }) };
+			}
+			if (responseFormat === 'vtt') {
+				if (typeof res?.vtt !== 'string') throw new Error('Upstream did not return WebVTT subtitles.');
+				return { response: new Response(res.vtt, { headers: { 'Content-Type': 'text/vtt; charset=utf-8' } }) };
+			}
+			if (responseFormat === 'srt') {
+				if (typeof res?.vtt !== 'string') throw new Error('Upstream did not return subtitle timing data for SRT.');
+				return { response: new Response(vttToSrt(res.vtt), { headers: { 'Content-Type': 'application/x-subrip; charset=utf-8' } }) };
+			}
+			if (responseFormat === 'verbose_json') {
+				const words = alt?.words ?? res?.words;
+				return {
+					response: Response.json({
+						task: isTranslation || requestedTask === 'translate' ? 'translate' : 'transcribe',
+						text,
+						...(res?.word_count !== undefined ? { word_count: res.word_count } : {}),
+						...(words ? { words } : {}),
+						...(res?.segments ? { segments: res.segments } : {}),
+						...(res?.transcription_info ? { transcription_info: res.transcription_info } : {}),
+						...(res?.vtt ? { vtt: res.vtt } : {}),
+						...(res?.results ? { results: res.results } : {})
+					})
+				};
+			}
+			return { response: Response.json({ text }) };
+		}
+
+		// OpenAI upstream passthrough
+		const form = new FormData();
+		const inputType = rawAudioMime || decodedAudio.mimeType;
+		const mime = inputType === 'application/octet-stream' ? 'audio/wav' : inputType;
+		const extension = mime === 'audio/mpeg' ? 'mp3' : mime.split('/')[1];
+		form.append('file', new Blob([decodedAudio.bytes], { type: mime }), decodedAudio.name || 'audio.' + extension);
+		form.append('model', route.model);
+		if (language) form.append('language', String(language));
+		if (prompt) form.append('prompt', String(prompt));
+		if (fields.response_format) form.append('response_format', String(fields.response_format));
+		if (fields.temperature !== undefined && fields.temperature !== '') form.append('temperature', String(fields.temperature));
+		const serialized = new Response(form);
+		const upstreamBody = await serialized.arrayBuffer();
+		const urlTarget = upstreamEndpoint(account, 'openai', isTranslation ? 'audio/translations' : 'audio/transcriptions');
+		const headers = { Authorization: `Bearer ${account.apiToken}`, 'Content-Type': serialized.headers.get('content-type') };
+		markStarted();
+		const response = await fetchUpstream(urlTarget, { headers, body: upstreamBody, signal: request.signal }, {}, runtimeFetch(env));
+		if (!response.ok) return { retryResponse: response };
+		if (responseFormat === 'text' || responseFormat === 'vtt' || responseFormat === 'srt') {
+			return { response: new Response(response.body, { headers: { 'Content-Type': response.headers.get('content-type') || 'text/plain; charset=utf-8' } }) };
+		}
+		const data = await response.json();
+		if (isUpstreamErrorEnvelope(data)) {
+			return { response: openAIErrorResponse(cleanUpstreamError(upstreamErrorMessage(data), account), 502) };
+		}
+		return { response: Response.json(data) };
+	});
+	if (!runResult.ok) return openAIErrorResponse(runResult.error, runResult.status);
+	return runResult.response;
+}
+
+// 6. 重排序接口（/v1/rerank，@cf/baai/bge-reranker-base）
+async function handleRerank(request, env, preParsed = null, overrideModel = null) {
+	let body;
+	if (preParsed) {
+		if (preParsed.kind !== 'json') return openAIErrorResponse('JSON body is required for /v1/rerank.', 400);
+		body = preParsed.body;
+	} else {
+		try { body = await readRequestJson(request); }
+		catch (error) { return requestJsonErrorResponse(request, error); }
+	}
+	const model = overrideModel ?? body.model;
+	if (typeof body.query !== 'string' || !body.query.trim()) {
+		return openAIErrorResponse('query must be a non-empty string.', 400, { param: 'query' });
+	}
+	const rawDocs = body.documents ?? body.contexts;
+	if (!Array.isArray(rawDocs) || !rawDocs.length) {
+		return openAIErrorResponse('documents (or contexts) must be a non-empty array.', 400, { param: 'documents' });
+	}
+	let texts, topK;
+	try {
+		texts = rawDocs.map(item => {
+			if (typeof item === 'string' && item.length > 0) return item;
+			if (isPlainObject(item) && typeof item.text === 'string' && item.text.length > 0) return item.text;
+			throw new TypeError('Each document/context must be a non-empty string or { text } object.');
+		});
+		if (body.top_k !== undefined && body.top_n !== undefined && Number(body.top_k) !== Number(body.top_n)) {
+			throw new TypeError('top_k and top_n conflict.');
+		}
+		topK = parseOptionalIntField(body.top_k ?? body.top_n, 'top_k', { min: 1 });
+	} catch (error) {
+		return openAIErrorResponse(error.message, 400);
+	}
+	const resolved = await resolveRouteOrError(model, env);
+	if (resolved.errorResponse) return resolved.errorResponse;
+	const { requestedModel, route, accounts } = resolved;
+	if (route.provider !== 'cloudflare' || route.model !== '@cf/baai/bge-reranker-base') {
+		return openAIErrorResponse('/v1/rerank only supports Cloudflare @cf/baai/bge-reranker-base.', 400, { param: 'model' });
+	}
+	const upstreamPayload = {
+		query: body.query,
+		contexts: texts.map(text => ({ text })),
+		...(topK !== undefined ? { top_k: topK } : {})
+	};
+	const runResult = await runWithAccountFailover(route, accounts, request.signal, 'Unable to obtain a valid rerank response from upstream. The request was not repeated.', async (account, markStarted) => {
+		const upstreamUrl = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(account.accountId)}/ai/run/${cloudflareModelPath(route.model)}`;
+		const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${account.apiToken}` };
+		markStarted();
+		const response = await fetchUpstream(upstreamUrl, { headers, body: JSON.stringify(upstreamPayload), signal: request.signal }, {}, runtimeFetch(env));
+		if (!response.ok) return { retryResponse: response };
+		const data = await response.json();
+		if (isUpstreamErrorEnvelope(data)) {
+			return { response: openAIErrorResponse(cleanUpstreamError(upstreamErrorMessage(data), account), 502) };
+		}
+		const rawItems = data?.result?.response ?? data?.response;
+		if (!Array.isArray(rawItems) || rawItems.some(item => !isPlainObject(item) || !Number.isInteger(item.id) || item.id < 0 || item.id >= texts.length || typeof item.score !== 'number')) {
+			throw new Error('Upstream returned an invalid rerank envelope.');
+		}
+		const returnDocs = Boolean(body.return_documents);
+		return {
+			response: Response.json({
+				object: 'list',
+				model: requestedModel,
+				results: rawItems.map(item => ({
+					index: item.id,
+					relevance_score: item.score,
+					...(returnDocs ? { document: { text: texts[item.id] } } : {})
+				})),
+				response: rawItems
+			})
+		};
+	});
+	if (!runResult.ok) return openAIErrorResponse(runResult.error, runResult.status);
+	return runResult.response;
+}
+
+// 7. 机器翻译接口（/v1/translations & /v1/translate）
+const INDICTRANS2_TARGET_LANGUAGES = new Set([
+	'asm_Beng', 'awa_Deva', 'ben_Beng', 'bho_Deva', 'brx_Deva', 'doi_Deva', 'eng_Latn', 'gom_Deva',
+	'gon_Deva', 'guj_Gujr', 'hin_Deva', 'hne_Deva', 'kan_Knda', 'kas_Arab', 'kas_Deva', 'kha_Latn',
+	'lus_Latn', 'mag_Deva', 'mai_Deva', 'mal_Mlym', 'mar_Deva', 'mni_Beng', 'mni_Mtei', 'npi_Deva',
+	'ory_Orya', 'pan_Guru', 'san_Deva', 'sat_Olck', 'snd_Arab', 'snd_Deva', 'tam_Taml', 'tel_Telu',
+	'urd_Arab', 'unr_Deva'
+]);
+
+async function handleTranslations(request, env, preParsed = null, overrideModel = null) {
+	let body;
+	if (preParsed) {
+		if (preParsed.kind !== 'json') return openAIErrorResponse('JSON body is required for /v1/translations.', 400);
+		body = preParsed.body;
+	} else {
+		try { body = await readRequestJson(request); }
+		catch (error) { return requestJsonErrorResponse(request, error); }
+	}
+	const model = overrideModel ?? body.model;
+	const resolved = await resolveRouteOrError(model, env);
+	if (resolved.errorResponse) return resolved.errorResponse;
+	const { requestedModel, route, accounts } = resolved;
+	if (route.provider !== 'cloudflare') {
+		return openAIErrorResponse('Unsupported upstream protocol for /v1/translations.', 400);
+	}
+	let cfPayload;
+	try {
+		if (route.model === '@cf/meta/m2m100-1.2b') {
+			if (Array.isArray(body.text)) {
+				throw new TypeError('@cf/meta/m2m100-1.2b only accepts a single text string; use @cf/ai4bharat/indictrans2-en-indic-1B for batch array input or send one string per request.');
+			}
+			if (typeof body.text !== 'string' || !body.text.length) throw new TypeError('text must be a non-empty string.');
+			const targetLang = body.target_lang ?? body.target_language;
+			if (typeof targetLang !== 'string' || !targetLang.trim()) throw new TypeError('target_lang must be a non-empty string.');
+			const sourceLang = body.source_lang ?? body.source_language;
+			if (sourceLang !== undefined && (typeof sourceLang !== 'string' || !sourceLang.trim())) throw new TypeError('source_lang must be a non-empty string.');
+			cfPayload = { text: body.text, target_lang: targetLang.trim(), ...(sourceLang ? { source_lang: sourceLang.trim() } : {}) };
+		} else if (route.model === '@cf/ai4bharat/indictrans2-en-indic-1B') {
+			const validText = (typeof body.text === 'string' && body.text.length > 0)
+				|| (Array.isArray(body.text) && body.text.length > 0 && body.text.every(item => typeof item === 'string' && item.length > 0));
+			if (!validText) throw new TypeError('text must be a non-empty string or non-empty array of strings.');
+			const targetLanguage = body.target_language ?? body.target_lang;
+			if (typeof targetLanguage !== 'string' || !INDICTRANS2_TARGET_LANGUAGES.has(targetLanguage.trim())) {
+				throw new TypeError(`Invalid target_language "${targetLanguage}" for @cf/ai4bharat/indictrans2-en-indic-1B.`);
+			}
+			const sourceLang = body.source_lang ?? body.source_language;
+			if (sourceLang !== undefined && !['en', 'eng_Latn'].includes(String(sourceLang).trim())) {
+				throw new TypeError('@cf/ai4bharat/indictrans2-en-indic-1B only translates from English.');
+			}
+			cfPayload = { text: body.text, target_language: targetLanguage.trim() };
+		} else {
+			throw new TypeError(`Model ${route.model} is not a supported Cloudflare translation model.`);
+		}
+	} catch (error) {
+		return openAIErrorResponse(error.message, 400);
+	}
+	const runResult = await runWithAccountFailover(route, accounts, request.signal, 'Unable to obtain a valid translation response from upstream. The request was not repeated.', async (account, markStarted) => {
+		const upstreamUrl = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(account.accountId)}/ai/run/${cloudflareModelPath(route.model)}`;
+		const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${account.apiToken}` };
+		markStarted();
+		const response = await fetchUpstream(upstreamUrl, { headers, body: JSON.stringify(cfPayload), signal: request.signal }, {}, runtimeFetch(env));
+		if (!response.ok) return { retryResponse: response };
+		const data = await response.json();
+		if (isUpstreamErrorEnvelope(data)) {
+			return { response: openAIErrorResponse(cleanUpstreamError(upstreamErrorMessage(data), account), 502) };
+		}
+		const res = data?.result && typeof data.result === 'object' ? data.result : data;
+		if (route.model === '@cf/meta/m2m100-1.2b') {
+			if (typeof res?.translated_text !== 'string') throw new Error('Upstream returned an invalid translation envelope.');
+			return { response: Response.json({ model: requestedModel, translated_text: res.translated_text, translations: [res.translated_text] }) };
+		}
+		if (!Array.isArray(res?.translations) || !res.translations.every(item => typeof item === 'string')) {
+			throw new Error('Upstream returned an invalid translation envelope.');
+		}
+		return {
+			response: Response.json({
+				model: requestedModel,
+				translations: res.translations,
+				...(res.translations.length === 1 ? { translated_text: res.translations[0] } : {})
+			})
+		};
+	});
+	if (!runResult.ok) return openAIErrorResponse(runResult.error, runResult.status);
+	return runResult.response;
+}
+
+// 8. 话轮检测（/v1/audio/turn-detection）与文本/图像分类（/v1/classifications）
+async function executeSmartTurn(audioInput, dtype, route, accounts, request, env, modelLabel) {
+	let decoded;
+	try {
+		if (!audioInput) throw new TypeError('Audio input is required for @cf/pipecat-ai/smart-turn-v2.');
+		if (dtype !== undefined && !['uint8', 'float32', 'float64'].includes(String(dtype))) {
+			throw new TypeError('dtype must be one of "uint8", "float32", or "float64".');
+		}
+		decoded = await decodeBinaryInput(audioInput, 'audio');
+	} catch (error) {
+		return openAIErrorResponse(error.message, 400);
+	}
+	const cfPayload = { audio: decoded.base64, ...(dtype ? { dtype: String(dtype) } : {}) };
+	const runResult = await runWithAccountFailover(route, accounts, request.signal, 'Unable to obtain a valid turn detection response from upstream. The request was not repeated.', async (account, markStarted) => {
+		const upstreamUrl = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(account.accountId)}/ai/run/${cloudflareModelPath(route.model)}`;
+		const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${account.apiToken}` };
+		markStarted();
+		const response = await fetchUpstream(upstreamUrl, { headers, body: JSON.stringify(cfPayload), signal: request.signal }, {}, runtimeFetch(env));
+		if (!response.ok) return { retryResponse: response };
+		const data = await response.json();
+		if (isUpstreamErrorEnvelope(data)) {
+			return { response: openAIErrorResponse(cleanUpstreamError(upstreamErrorMessage(data), account), 502) };
+		}
+		const res = data?.result && typeof data.result === 'object' ? data.result : data;
+		if (typeof res?.is_complete !== 'boolean' || typeof res?.probability !== 'number') {
+			throw new Error('Upstream returned an invalid turn detection envelope.');
+		}
+		return { response: Response.json({ model: modelLabel, is_complete: res.is_complete, probability: res.probability, result: res }) };
+	});
+	if (!runResult.ok) return openAIErrorResponse(runResult.error, runResult.status);
+	return runResult.response;
+}
+
+async function handleAudioTurnDetection(request, env, preParsed = null, overrideModel = null) {
+	let parsed = preParsed;
+	if (!parsed) {
+		try { parsed = await readRequestPayload(request); }
+		catch (error) { return requestJsonErrorResponse(request, error); }
+	}
+	const src = parsed.kind === 'multipart' ? parsed.fields : parsed.body;
+	const files = parsed.kind === 'multipart' ? parsed.files : null;
+	const model = overrideModel ?? src.model ?? '@cf/pipecat-ai/smart-turn-v2';
+	const resolved = await resolveRouteOrError(model, env);
+	if (resolved.errorResponse) return resolved.errorResponse;
+	const { requestedModel, route, accounts } = resolved;
+	if (route.provider !== 'cloudflare' || route.model !== '@cf/pipecat-ai/smart-turn-v2') {
+		return openAIErrorResponse('/v1/audio/turn-detection only supports @cf/pipecat-ai/smart-turn-v2.', 400, { param: 'model' });
+	}
+	const audioInput = getMultipartEntries(files, ['audio', 'file'])[0] ?? src.audio ?? src.file ?? src.input;
+	const dtype = src.dtype !== '' ? src.dtype : undefined;
+	return executeSmartTurn(audioInput, dtype, route, accounts, request, env, requestedModel);
+}
+
+async function handleClassifications(request, env, preParsed = null, overrideModel = null) {
+	let parsed = preParsed;
+	if (!parsed) {
+		try { parsed = await readRequestPayload(request); }
+		catch (error) { return requestJsonErrorResponse(request, error); }
+	}
+	const src = parsed.kind === 'multipart' ? parsed.fields : parsed.body;
+	const files = parsed.kind === 'multipart' ? parsed.files : null;
+	const model = overrideModel ?? src.model;
+	const resolved = await resolveRouteOrError(model, env);
+	if (resolved.errorResponse) return resolved.errorResponse;
+	const { requestedModel, route, accounts } = resolved;
+	if (route.provider !== 'cloudflare') {
+		return openAIErrorResponse('Unsupported upstream protocol for /v1/classifications.', 400);
+	}
+	if (route.model === '@cf/pipecat-ai/smart-turn-v2') {
+		const audioInput = getMultipartEntries(files, ['audio', 'file'])[0] ?? src.audio ?? src.file ?? src.input;
+		return executeSmartTurn(audioInput, src.dtype !== '' ? src.dtype : undefined, route, accounts, request, env, requestedModel);
+	}
+	let cfPayload;
+	try {
+		if (route.model === '@cf/huggingface/distilbert-sst-2-int8') {
+			if (parsed.kind === 'multipart' || src.image !== undefined || src.audio !== undefined) {
+				throw new TypeError('@cf/huggingface/distilbert-sst-2-int8 only accepts JSON text classification input.');
+			}
+			const text = src.text ?? src.input;
+			if (typeof text !== 'string' || !text.length) throw new TypeError('text must be a non-empty string.');
+			cfPayload = { text };
+		} else if (route.model === '@cf/microsoft/resnet-50') {
+			const imageInput = getMultipartEntries(files, ['image', 'file'])[0] ?? src.image ?? src.input;
+			if (!imageInput) throw new TypeError('Image input is required for @cf/microsoft/resnet-50.');
+			const decoded = await decodeBinaryInput(imageInput, 'image');
+			cfPayload = { image: Array.from(decoded.bytes) };
+		} else {
+			throw new TypeError(`Model ${route.model} is not a supported Cloudflare classification model.`);
+		}
+	} catch (error) {
+		return openAIErrorResponse(error.message, 400);
+	}
+	const runResult = await runWithAccountFailover(route, accounts, request.signal, 'Unable to obtain a valid classification response from upstream. The request was not repeated.', async (account, markStarted) => {
+		const upstreamUrl = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(account.accountId)}/ai/run/${cloudflareModelPath(route.model)}`;
+		const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${account.apiToken}` };
+		markStarted();
+		const response = await fetchUpstream(upstreamUrl, { headers, body: JSON.stringify(cfPayload), signal: request.signal }, {}, runtimeFetch(env));
+		if (!response.ok) return { retryResponse: response };
+		const data = await response.json();
+		if (isUpstreamErrorEnvelope(data)) {
+			return { response: openAIErrorResponse(cleanUpstreamError(upstreamErrorMessage(data), account), 502) };
+		}
+		const predictions = Array.isArray(data?.result) ? data.result : data;
+		if (!Array.isArray(predictions) || predictions.some(item => !isPlainObject(item) || typeof item.label !== 'string' || typeof item.score !== 'number')) {
+			throw new Error('Upstream returned an invalid classification envelope.');
+		}
+		return { response: Response.json({ model: requestedModel, predictions, result: predictions }) };
+	});
+	if (!runResult.ok) return openAIErrorResponse(runResult.error, runResult.status);
+	return runResult.response;
+}
+
+// 9. Cloudflare System One 结构化抽取与决策模型（clairic / clef / clef-flash / clef-omni）
+function validateEmbeddedMediaList(items, fieldName, { maxItems, requiredPrefix }) {
+	if (!Array.isArray(items) || !items.length || items.length > maxItems) {
+		throw new TypeError(`${fieldName} must be an array of 1..${maxItems} embedded media items.`);
+	}
+	for (const item of items) {
+		if (typeof item === 'string') {
+			const trimmed = item.trim();
+			if (/^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed)) {
+				throw new TypeError(`Remote URLs are not accepted for ${fieldName}; use base64 data URIs or { content_type, base64 } objects.`);
+			}
+			const match = /^data:([a-z0-9.+-]+\/[a-z0-9.+-]+)(?:;[^;,]*)*;base64,([A-Za-z0-9+/\s]+={0,2})$/i.exec(trimmed);
+			if (!match || !match[1].toLowerCase().startsWith(requiredPrefix)) {
+				throw new TypeError(`${fieldName} string items must be valid base64 data:${requiredPrefix}... URIs.`);
+			}
+			decodeStrictBase64(match[2], fieldName);
+		} else if (isPlainObject(item)) {
+			if (typeof item.content_type !== 'string' || !item.content_type.toLowerCase().startsWith(requiredPrefix) || typeof item.base64 !== 'string') {
+				throw new TypeError(`${fieldName} objects require { content_type: "${requiredPrefix}...", base64 }.`);
+			}
+			decodeStrictBase64(item.base64, fieldName);
+		} else {
+			throw new TypeError(`Invalid ${fieldName} entry.`);
+		}
+	}
+}
+
+const CLAIRIC_FIELD_TYPES = new Set(['text', 'number', 'date', 'time', 'datetime', 'duration', 'list', 'estimate', 'forecast']);
+
+function buildSystemOnePayload(routeModel, payload, mode) {
+	if (!isPlainObject(payload)) throw new TypeError('Request body must be an object.');
+	if (routeModel === '@cf/cloudflare/clairic') {
+		if (mode === 'decisions') {
+			throw new TypeError('@cf/cloudflare/clairic is a structured extraction model; use /v1/extractions or a clef model on /v1/decisions.');
+		}
+		if (!isPlainObject(payload.fields) || !Object.keys(payload.fields).length) {
+			throw new TypeError('@cf/cloudflare/clairic requires a non-empty fields object.');
+		}
+		const normalizedFields = {};
+		for (const [key, spec] of Object.entries(payload.fields)) {
+			if (!/^[A-Za-z_][A-Za-z0-9_.\-]{0,63}$/.test(key)) {
+				throw new TypeError(`Invalid clairic field name "${key}".`);
+			}
+			if (!isPlainObject(spec) || typeof spec.type !== 'string') {
+				throw new TypeError(`Clairic field "${key}" requires a type.`);
+			}
+			const fieldType = spec.type === 'string' ? 'text' : spec.type;
+			if (!CLAIRIC_FIELD_TYPES.has(fieldType)) {
+				throw new TypeError(`Invalid clairic field type "${spec.type}" for "${key}".`);
+			}
+			if (fieldType === 'list' && !['text', 'number', 'date'].includes(spec.items)) {
+				throw new TypeError(`Clairic list field "${key}" requires items to be "text", "number", or "date".`);
+			}
+			if ((fieldType === 'estimate' || fieldType === 'forecast') && (spec.min === undefined || spec.max === undefined)) {
+				throw new TypeError(`Clairic ${fieldType} field "${key}" requires min and max.`);
+			}
+			normalizedFields[key] = { ...spec, type: fieldType };
+		}
+		if (payload.audio !== undefined || payload.videos !== undefined) {
+			throw new TypeError('@cf/cloudflare/clairic does not support audio or video inputs.');
+		}
+		const hasState = typeof payload.state === 'string' && payload.state.length > 0;
+		const hasImages = Array.isArray(payload.images) && payload.images.length > 0;
+		if (!hasState && !hasImages) {
+			throw new TypeError('@cf/cloudflare/clairic requires non-empty state text or embedded images.');
+		}
+		if (payload.state !== undefined && typeof payload.state !== 'string') {
+			throw new TypeError('@cf/cloudflare/clairic state must be a string.');
+		}
+		if (payload.images !== undefined) {
+			validateEmbeddedMediaList(payload.images, 'images', { maxItems: 4, requiredPrefix: 'image/' });
+		}
+		return {
+			model: 'clairic',
+			state: payload.state ?? '',
+			fields: normalizedFields,
+			...(payload.images ? { images: payload.images } : {}),
+			...(payload.reference_date !== undefined ? { reference_date: payload.reference_date } : {}),
+			...(payload.options !== undefined ? { options: payload.options } : {})
+		};
+	}
+
+	if (!/^@cf\/cloudflare\/clef(?:-flash|-omni)?$/.test(routeModel)) {
+		throw new TypeError(`Model ${routeModel} is not a System One extraction or decision model.`);
+	}
+	if (mode === 'extractions') {
+		throw new TypeError(`${routeModel} is a decision model; use /v1/decisions or @cf/cloudflare/clairic on /v1/extractions.`);
+	}
+	const validState = typeof payload.state === 'string'
+		? payload.state.length > 0
+		: (Array.isArray(payload.state) || isPlainObject(payload.state));
+	if (!validState) {
+		throw new TypeError(`${routeModel} requires state (non-empty string, object, or array).`);
+	}
+	if (!isPlainObject(payload.questions) || !Object.keys(payload.questions).length || Object.keys(payload.questions).length > 64) {
+		throw new TypeError(`${routeModel} requires a questions object with 1..64 question entries.`);
+	}
+	for (const [id, q] of Object.entries(payload.questions)) {
+		if (!/^[A-Za-z0-9_.\-]{1,100}$/.test(id)) throw new TypeError(`Invalid clef question id "${id}".`);
+		if (!isPlainObject(q) || !['noul', 'choice', 'score'].includes(q.type)) {
+			throw new TypeError(`Question "${id}" requires type "noul", "choice", or "score".`);
+		}
+		const validInstr = (typeof q.instructions === 'string' && q.instructions.length > 0)
+			|| (Array.isArray(q.instructions) && q.instructions.length > 0)
+			|| isPlainObject(q.instructions);
+		if (!validInstr) throw new TypeError(`Question "${id}" requires non-empty instructions.`);
+		if (q.type === 'choice') {
+			if (!isPlainObject(q.criteria) || Object.keys(q.criteria).length < 2 || Object.keys(q.criteria).length > 255) {
+				throw new TypeError(`Choice question "${id}" requires criteria object with 2..255 options.`);
+			}
+		} else if (q.type === 'score') {
+			if (!Array.isArray(q.criteria) || q.criteria.length < 2 || q.criteria.length > 10) {
+				throw new TypeError(`Score question "${id}" requires criteria array with 2..10 levels.`);
+			}
+		} else if (q.criteria !== undefined && !isPlainObject(q.criteria)) {
+			throw new TypeError(`Noul question "${id}" criteria must be an object when provided.`);
+		}
+	}
+	if (payload.images !== undefined) {
+		validateEmbeddedMediaList(payload.images, 'images', { maxItems: 4, requiredPrefix: 'image/' });
+	}
+	if (payload.audio !== undefined || payload.videos !== undefined) {
+		if (routeModel !== '@cf/cloudflare/clef-omni') {
+			throw new TypeError('Audio and video inputs are only supported by @cf/cloudflare/clef-omni.');
+		}
+		if (payload.audio !== undefined) validateEmbeddedMediaList(payload.audio, 'audio', { maxItems: 4, requiredPrefix: 'audio/' });
+		if (payload.videos !== undefined) validateEmbeddedMediaList(payload.videos, 'videos', { maxItems: 2, requiredPrefix: 'video/' });
+	}
+	return {
+		model: routeModel.split('/').pop(),
+		state: payload.state,
+		questions: payload.questions,
+		...(payload.images ? { images: payload.images } : {}),
+		...(payload.audio ? { audio: payload.audio } : {}),
+		...(payload.videos ? { videos: payload.videos } : {})
+	};
+}
+
+async function handleSystemOne(request, env, mode, preParsed = null, overrideModel = null) {
+	let body;
+	if (preParsed) {
+		if (preParsed.kind !== 'json') return openAIErrorResponse(`JSON body is required for /v1/${mode}.`, 400);
+		body = preParsed.body;
+	} else {
+		try { body = await readRequestJson(request); }
+		catch (error) { return requestJsonErrorResponse(request, error); }
+	}
+	const model = overrideModel ?? body.model ?? (mode === 'extractions' ? '@cf/cloudflare/clairic' : '@cf/cloudflare/clef');
+	const resolved = await resolveRouteOrError(model, env);
+	if (resolved.errorResponse) return resolved.errorResponse;
+	const { requestedModel, route, accounts } = resolved;
+	if (route.provider !== 'cloudflare') {
+		return openAIErrorResponse(`Unsupported upstream protocol for /v1/${mode}.`, 400);
+	}
+	let cfPayload;
+	try { cfPayload = buildSystemOnePayload(route.model, body, mode); }
+	catch (error) { return openAIErrorResponse(error.message, 400); }
+	const runResult = await runWithAccountFailover(route, accounts, request.signal, `Unable to obtain a valid ${mode} response from upstream. The request was not repeated.`, async (account, markStarted) => {
+		const upstreamUrl = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(account.accountId)}/ai/run/${cloudflareModelPath(route.model)}`;
+		const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${account.apiToken}` };
+		markStarted();
+		const response = await fetchUpstream(upstreamUrl, { headers, body: JSON.stringify(cfPayload), signal: request.signal }, {}, runtimeFetch(env));
+		if (!response.ok) return { retryResponse: response };
+		const data = await response.json();
+		if (isUpstreamErrorEnvelope(data)) {
+			return { response: openAIErrorResponse(cleanUpstreamError(upstreamErrorMessage(data), account), 502) };
+		}
+		const res = data?.result && typeof data.result === 'object' ? data.result : data;
+		if (!isPlainObject(res) || !isPlainObject(res.answers)) {
+			throw new Error(`Upstream returned an invalid ${mode} envelope.`);
+		}
+		return { response: Response.json({ ...res, model: requestedModel }) };
+	});
+	if (!runResult.ok) return openAIErrorResponse(runResult.error, runResult.status);
+	return runResult.response;
+}
+
+// 10. Moondream3.1-9B-A2B 视觉模型与专用/聊天适配
+function normalizeMoondreamImage(image) {
+	if (typeof image !== 'string' || !image.trim()) throw new TypeError('Moondream image must be a non-empty string.');
+	const trimmed = image.trim();
+	if (/^data:/i.test(trimmed)) {
+		const match = /^data:(image\/[a-z0-9.+-]+)(?:;[^;,]*)*;base64,([A-Za-z0-9+/\s]+={0,2})$/i.exec(trimmed);
+		if (!match) throw new TypeError('Moondream image data URI must be a valid base64 image.');
+		const { base64 } = decodeStrictBase64(match[2], 'image');
+		return `data:${match[1].toLowerCase()};base64,${base64}`;
+	}
+	if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed)) {
+		if (!isSafePublicHttpsUrl(trimmed)) {
+			throw new TypeError('Moondream remote image URLs must use public HTTPS URLs.');
+		}
+		return trimmed;
+	}
+	const { base64 } = decodeStrictBase64(trimmed, 'image');
+	return `data:image/jpeg;base64,${base64}`;
+}
+
+function buildMoondreamPayload(input) {
+	if (!isPlainObject(input)) throw new TypeError('Request body must be an object.');
+	const task = input.task || 'query';
+	if (!['query', 'caption', 'point', 'detect'].includes(task)) {
+		throw new TypeError('Moondream task must be one of "query", "caption", "point", or "detect".');
+	}
+	const image = input.image !== undefined && input.image !== '' ? normalizeMoondreamImage(input.image) : undefined;
+	if (task !== 'query' && !image) {
+		throw new TypeError(`Moondream "${task}" task requires an image.`);
+	}
+	const result = { task };
+	const stream = parseOptionalBoolField(input.stream, 'stream');
+	if (image) result.image = image;
+	if (task === 'query') {
+		const question = input.question ?? input.prompt;
+		if (typeof question !== 'string' || !question.trim()) {
+			throw new TypeError('Moondream "query" task requires a non-empty question.');
+		}
+		result.question = question;
+	} else if (task === 'caption') {
+		const captionLength = input.caption_length ?? input.length;
+		if (captionLength !== undefined) {
+			if (!['short', 'normal', 'long'].includes(captionLength)) {
+				throw new TypeError('Moondream caption_length must be "short", "normal", or "long".');
+			}
+			result.caption_length = captionLength;
+		}
+	} else {
+		const target = input.target ?? input.object;
+		if (typeof target !== 'string' || !target.trim()) {
+			throw new TypeError(`Moondream "${task}" task requires a non-empty target.`);
+		}
+		result.target = target;
+		if (stream) {
+			throw new TypeError(`Moondream "${task}" task does not support streaming.`);
+		}
+	}
+	const reasoning = parseOptionalBoolField(input.reasoning, 'reasoning');
+	if (reasoning !== undefined) result.reasoning = reasoning;
+	const temperature = parseOptionalFloatField(input.temperature, 'temperature', { min: 0, max: 2 });
+	if (temperature !== undefined) result.temperature = temperature;
+	const topP = parseOptionalFloatField(input.top_p, 'top_p', { min: 0, max: 1 });
+	if (topP !== undefined) result.top_p = topP;
+	const maxTokens = parseOptionalIntField(input.max_tokens, 'max_tokens', { min: 1, max: 28672 });
+	if (maxTokens !== undefined) result.max_tokens = maxTokens;
+	const maxObjects = parseOptionalIntField(input.max_objects, 'max_objects', { min: 1, max: 500 });
+	if (maxObjects !== undefined) result.max_objects = maxObjects;
+	if (stream !== undefined) result.stream = stream;
+	return result;
+}
+
+async function handleMoondreamEndpoint(request, env, preParsed = null, overrideModel = null) {
+	let body;
+	if (preParsed) {
+		if (preParsed.kind !== 'json') return openAIErrorResponse('JSON body is required for /v1/vision.', 400);
+		body = preParsed.body;
+	} else {
+		try { body = await readRequestJson(request); }
+		catch (error) { return requestJsonErrorResponse(request, error); }
+	}
+	const model = overrideModel ?? body.model ?? '@cf/moondream/moondream3.1-9B-A2B';
+	const resolved = await resolveRouteOrError(model, env);
+	if (resolved.errorResponse) return resolved.errorResponse;
+	const { requestedModel, route, accounts } = resolved;
+	if (route.provider !== 'cloudflare' || route.model !== '@cf/moondream/moondream3.1-9B-A2B') {
+		return openAIErrorResponse('/v1/vision only supports @cf/moondream/moondream3.1-9B-A2B.', 400, { param: 'model' });
+	}
+	let cfPayload;
+	try { cfPayload = buildMoondreamPayload(body); }
+	catch (error) { return openAIErrorResponse(error.message, 400); }
+	const stream = !!cfPayload.stream;
+	const runResult = await runWithAccountFailover(route, accounts, request.signal, 'Unable to obtain a valid vision response from upstream. The request was not repeated.', async (account, markStarted) => {
+		const upstreamUrl = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(account.accountId)}/ai/run/${cloudflareModelPath(route.model)}`;
+		const headers = {
+			'Content-Type': 'application/json',
+			Accept: stream ? 'text/event-stream' : 'application/json',
+			Authorization: `Bearer ${account.apiToken}`
+		};
+		markStarted();
+		const response = await fetchUpstream(upstreamUrl, { headers, body: JSON.stringify(cfPayload), signal: request.signal }, {}, runtimeFetch(env));
+		if (!response.ok) return { retryResponse: response };
+		if (stream) {
+			if (!response.body) throw new Error('Upstream returned an empty stream.');
+			const contentType = (response.headers.get('content-type') || '').toLowerCase();
+			if (contentType && !contentType.includes('text/event-stream')) {
+				await response.body.cancel().catch(() => {});
+				throw new Error('Upstream returned a non-SSE response for a streaming request.');
+			}
+			const safeStream = sanitizeUpstreamErrorStream(response.body, account, { openAI: false });
+			return { response: new Response(safeStream, { headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' } }) };
+		}
+		const data = await response.json();
+		if (isUpstreamErrorEnvelope(data)) {
+			return { response: openAIErrorResponse(cleanUpstreamError(upstreamErrorMessage(data), account), 502) };
+		}
+		const res = moondreamResult(data, cfPayload.task);
+		return { response: Response.json({ ...res, model: requestedModel }) };
+	});
+	if (!runResult.ok) return openAIErrorResponse(runResult.error, runResult.status);
+	return runResult.response;
+}
+
+// 将 /v1/chat/completions、/v1/messages、Gemini generateContent 适配到 Moondream / System One 并拦截非聊天专用模型
+function cfNonChatEndpointHint(model) {
+	if (/(?:^|\/)(?:bge-(?:small|base|large|m3)|embedding|plamo-embedding|qwen3-embedding)/i.test(model)) return '/v1/embeddings';
+	if (/(?:^|\/)bge-reranker/i.test(model)) return '/v1/rerank';
+	if (/(?:^|\/)(?:flux-[12]|lucid-origin|phoenix-)/i.test(model)) return '/v1/images/generations';
+	if (/(?:^|\/)aura-/i.test(model)) return '/v1/audio/speech';
+	if (/(?:^|\/)(?:whisper|nova-3)/i.test(model)) return '/v1/audio/transcriptions';
+	if (/^@cf\/deepgram\/flux$/i.test(model)) return '/v1/audio/realtime';
+	if (/(?:^|\/)(?:m2m100-|indictrans2-)/i.test(model)) return '/v1/translations';
+	if (/(?:^|\/)(?:distilbert-|resnet-)/i.test(model)) return '/v1/classifications';
+	if (/(?:^|\/)smart-turn/i.test(model)) return '/v1/audio/turn-detection';
+	return null;
+}
+
+function validateTaskChatConstraints(payload, unsupportedOptions) {
+	for (const field of ['stop', 'seed', 'frequency_penalty', 'presence_penalty', 'parallel_tool_calls', 'top_logprobs',
+		'top_k', 'thinking', 'reasoning_effort', ...unsupportedOptions]) {
+		if (payload[field] !== undefined) throw new TypeError(`${payload.model} cannot enforce ${field} on the chat endpoint.`);
+	}
+	for (const msg of payload.messages) {
+		validateReplayMetadata(msg);
+		if (!['system', 'developer', 'user', 'assistant'].includes(msg.role) || msg.tool_calls?.length
+			|| msg.reasoning_content || msg.gemini_parts?.some(part => part.thought || part.thoughtSignature || part.thought_signature)
+			|| msg.anthropic_content?.some(block => block.type !== 'text' || toolThoughtSignature(block))) {
+			throw new TypeError(`${payload.model} cannot represent this message history.`);
+		}
+	}
+}
+
+function buildMoondreamChatRequest(payload, stream) {
+	validateTaskChatConstraints(payload, []);
+	if (payload.tools?.length || payload.tool_choice !== undefined) {
+		throw new TypeError('@cf/moondream/moondream3.1-9B-A2B does not support tool calling.');
+	}
+	if (payload.response_format !== undefined) {
+		throw new TypeError('@cf/moondream/moondream3.1-9B-A2B does not support response_format.');
+	}
+	if (payload.n !== undefined && payload.n !== 1) {
+		throw new TypeError('@cf/moondream/moondream3.1-9B-A2B supports n=1 only.');
+	}
+	if (payload.logprobs !== undefined && payload.logprobs !== false) {
+		throw new TypeError('@cf/moondream/moondream3.1-9B-A2B does not support logprobs.');
+	}
+	const textSegments = [];
+	const images = [];
+	for (const msg of payload.messages || []) {
+		if (typeof msg.content === 'string') {
+			if (msg.content.trim()) textSegments.push(msg.content.trim());
+			continue;
+		}
+		if (!Array.isArray(msg.content)) continue;
+		for (const part of msg.content) {
+			if (part?.type === 'text' && typeof part.text === 'string' && part.text.trim()) {
+				textSegments.push(part.text.trim());
+			} else if (part?.type === 'image_url') {
+				const image = typeof part.image_url === 'string' ? { url: part.image_url } : part.image_url;
+				const mimeType = image?.mime_type || /^data:([^;,]+)/.exec(image?.url || '')?.[1];
+				if (mimeType && !mimeType.startsWith('image/')) {
+					throw new TypeError('This upstream adapter does not accept non-image media as an image input.');
+				}
+				if (!image?.url) throw new TypeError('Invalid image_url part.');
+				images.push(image.url);
+			} else if (part) {
+				throw new TypeError(`Unsupported content part type "${part.type || 'unknown'}" for @cf/moondream/moondream3.1-9B-A2B.`);
+			}
+		}
+	}
+	if (images.length > 1) {
+		throw new TypeError('@cf/moondream/moondream3.1-9B-A2B supports at most one image per request.');
+	}
+	const joinedText = textSegments.join('\n\n').trim();
+	const task = payload.task || (joinedText ? 'query' : 'caption');
+	return buildMoondreamPayload({
+		task,
+		...(images[0] ? { image: images[0] } : {}),
+		...(task === 'query' ? { question: joinedText } : {}),
+		...(task === 'point' || task === 'detect' ? { target: payload.target ?? joinedText } : {}),
+		...(payload.caption_length !== undefined ? { caption_length: payload.caption_length } : {}),
+		...(payload.max_objects !== undefined ? { max_objects: payload.max_objects } : {}),
+		...(payload.reasoning !== undefined ? { reasoning: payload.reasoning } : {}),
+		...(payload.temperature !== undefined ? { temperature: payload.temperature } : {}),
+		...(payload.top_p !== undefined ? { top_p: payload.top_p } : {}),
+		...((payload.max_completion_tokens ?? payload.max_tokens) !== undefined ? { max_tokens: payload.max_completion_tokens ?? payload.max_tokens } : {}),
+		stream: !!stream
+	});
+}
+
+function moondreamResult(data, task) {
+	const res = data?.result ?? data;
+	const valid = task === 'point' ? Array.isArray(res?.points)
+		: task === 'detect' ? Array.isArray(res?.objects)
+		: typeof (res?.[task === 'query' ? 'answer' : 'caption'] ?? res?.response) === 'string';
+	if (!valid) throw new Error('Upstream returned an invalid vision result.');
+	return res;
+}
+
+function moondreamFinishReason(reason) {
+	switch (reason) {
+		case undefined: case null: case 'stop': case 'eos': case 'end_turn': return 'stop';
+		case 'length': case 'max_tokens': return 'length';
+		case 'content_filter': return 'content_filter';
+		default: throw new Error('Unexpected vision finish reason.');
+	}
+}
+
+function wrapMoondreamChatResponse(data, model, task) {
+	const res = moondreamResult(data, task);
+	const text = task === 'point' ? JSON.stringify({ points: res.points })
+		: task === 'detect' ? JSON.stringify({ objects: res.objects })
+		: res[task === 'query' ? 'answer' : 'caption'] ?? res.response;
+	const reasoning = typeof res.reasoning?.text === 'string' && res.reasoning.text ? res.reasoning.text : undefined;
+	const metrics = isPlainObject(res.metrics) ? res.metrics : null;
+	const usage = metrics
+		? { prompt_tokens: metrics.input_tokens || 0, completion_tokens: metrics.output_tokens || 0, total_tokens: (metrics.input_tokens || 0) + (metrics.output_tokens || 0) }
+		: { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 };
+	return {
+		id: `chatcmpl-${crypto.randomUUID()}`,
+		object: 'chat.completion',
+		created: Math.floor(Date.now() / 1000),
+		model,
+		choices: [{
+			index: 0,
+			message: { role: 'assistant', content: text, ...(reasoning ? { reasoning_content: reasoning } : {}) },
+			finish_reason: moondreamFinishReason(res.finish_reason)
+		}],
+		usage
+	};
+}
+
+function moondreamToOpenAIStream(upstreamBody, modelName, account) {
+	const safeBody = sanitizeUpstreamErrorStream(upstreamBody, account, { openAI: false });
+	const reader = safeBody.getReader(), decoder = new TextDecoder(), encoder = new TextEncoder();
+	const id = `chatcmpl-${crypto.randomUUID()}`, created = Math.floor(Date.now() / 1000);
+	let buffer = '', closed = false, emittedRole = false, emittedFinish = false, lastUsage = null;
+	const makeChunk = (delta, finish_reason = null, usage = null) => ({
+		id, object: 'chat.completion.chunk', created, model: modelName,
+		choices: [{ index: 0, delta, finish_reason }],
+		...(usage ? { usage } : {})
+	});
+	function emitDelta(controller, delta, finish_reason = null, usage = null) {
+		if (!emittedRole) {
+			emittedRole = true;
+			delta = { role: 'assistant', ...delta };
+		}
+		if (finish_reason) emittedFinish = true;
+		controller.enqueue(encoder.encode('data: ' + JSON.stringify(makeChunk(delta, finish_reason, usage)) + '\n\n'));
+	}
+	function handleFrame(frame, controller) {
+		if (!frame.trim() || closed) return;
+		const lines = frame.split(/\r?\n/);
+		const dataLines = lines.filter(line => line.startsWith('data:'));
+		if (!dataLines.length) return;
+		const raw = dataLines.map(line => line.slice(5).replace(/^ /, '')).join('\n').trim();
+		if (raw === '[DONE]') {
+			if (!emittedFinish) emitDelta(controller, {}, 'stop', lastUsage);
+			controller.enqueue(encoder.encode('data: [DONE]\n\n'));
+			controller.close();
+			closed = true;
+			return;
+		}
+		const parsed = JSON.parse(raw);
+		if (parsed?.error) {
+			controller.enqueue(encoder.encode('data: ' + JSON.stringify({ error: parsed.error }) + '\n\n'));
+			closed = true;
+			controller.close();
+			return;
+		}
+		if (isPlainObject(parsed?.metrics)) {
+			lastUsage = {
+				prompt_tokens: parsed.metrics.input_tokens || 0,
+				completion_tokens: parsed.metrics.output_tokens || 0,
+				total_tokens: (parsed.metrics.input_tokens || 0) + (parsed.metrics.output_tokens || 0)
+			};
+		}
+		if (parsed?.type === 'reasoning' && typeof parsed.chunk === 'string') {
+			emitDelta(controller, { reasoning_content: parsed.chunk });
+		} else if (typeof parsed?.chunk === 'string') {
+			emitDelta(controller, { content: parsed.chunk });
+		} else if (typeof parsed?.response === 'string') {
+			emitDelta(controller, { content: parsed.response });
+		} else if (typeof parsed?.answer === 'string' || typeof parsed?.caption === 'string') {
+			emitDelta(controller, { content: parsed.answer ?? parsed.caption });
+		}
+		if (!emittedFinish && (parsed?.finish_reason != null || parsed?.completed === true)) {
+			emitDelta(controller, {}, moondreamFinishReason(parsed.finish_reason), lastUsage);
+		}
+	}
+	return new ReadableStream({
+		async pull(controller) {
+			try {
+				while (!closed) {
+					const { value, done } = await reader.read();
+					buffer += done ? decoder.decode() : decoder.decode(value, { stream: true });
+					let separator;
+					while (!closed && (separator = /\r?\n\r?\n/.exec(buffer))) {
+						const frame = buffer.slice(0, separator.index);
+						buffer = buffer.slice(separator.index + separator[0].length);
+						handleFrame(frame, controller);
+					}
+					if (closed) { await reader.cancel().catch(() => {}); return; }
+					if (done) {
+						if (buffer.trim()) handleFrame(buffer, controller);
+						if (!closed) {
+							if (!emittedFinish) throw new Error('Vision stream ended before the completion event.');
+							controller.enqueue(encoder.encode('data: [DONE]\n\n'));
+							controller.close();
+							closed = true;
+						}
+						return;
+					}
+					return;
+				}
+			} catch (error) {
+				if (!closed) {
+					controller.enqueue(encoder.encode('data: ' + JSON.stringify({ error: { type: 'upstream_error', message: 'Upstream vision stream failed.' } }) + '\n\n'));
+					closed = true;
+					controller.close();
+				}
+				await reader.cancel(error).catch(() => {});
+			}
+		},
+		cancel(reason) { closed = true; return reader.cancel(reason); }
+	});
+}
+
+function buildSystemOneChatRequest(routeModel, payload, stream) {
+	validateTaskChatConstraints(payload, ['temperature', 'top_p', 'max_tokens', 'max_completion_tokens', 'response_format']);
+	if (stream) throw new TypeError(`${routeModel} does not support streaming.`);
+	if (payload.tools?.length || payload.tool_choice !== undefined || payload.n > 1 || payload.logprobs) {
+		throw new TypeError(`${routeModel} does not support tool calling, n > 1, or logprobs.`);
+	}
+	const isClairic = routeModel === '@cf/cloudflare/clairic';
+	const contextTexts = [];
+	const extractedImages = [];
+	let parsedUserSpec = null;
+	for (const msg of payload.messages || []) {
+		let msgText = '';
+		if (typeof msg.content === 'string') {
+			msgText = msg.content.trim();
+		} else if (Array.isArray(msg.content)) {
+			for (const part of msg.content) {
+				if (part?.type === 'text' && typeof part.text === 'string') msgText += (msgText ? '\n' : '') + part.text.trim();
+				else if (part?.type === 'image_url') {
+					const url = typeof part.image_url === 'string' ? part.image_url : part.image_url?.url;
+					if (!url) throw new TypeError('Invalid image_url part.');
+					extractedImages.push(url);
+				} else {
+					throw new TypeError(`Unsupported content part for ${routeModel}.`);
+				}
+			}
+		}
+		if (msgText) {
+			if (msg.role === 'user') {
+				try {
+					const candidate = JSON.parse(msgText);
+					if (isPlainObject(candidate) && (candidate.fields || candidate.questions)) {
+						parsedUserSpec = candidate;
+						continue;
+					}
+				} catch (_) { /* Not JSON spec; treat as plain state text */ }
+			}
+			contextTexts.push(msgText);
+		}
+	}
+	const merged = {
+		...(parsedUserSpec || {}),
+		...(payload.fields !== undefined ? { fields: payload.fields } : {}),
+		...(payload.questions !== undefined ? { questions: payload.questions } : {}),
+		...(payload.state !== undefined ? { state: payload.state } : {}),
+		...(payload.images !== undefined ? { images: payload.images } : {}),
+		...(payload.audio !== undefined ? { audio: payload.audio } : {}),
+		...(payload.videos !== undefined ? { videos: payload.videos } : {}),
+		...(payload.reference_date !== undefined ? { reference_date: payload.reference_date } : {}),
+		...(payload.options !== undefined ? { options: payload.options } : {})
+	};
+	if (merged.state === undefined && contextTexts.length) merged.state = contextTexts.join('\n\n');
+	if (merged.images === undefined && extractedImages.length) merged.images = extractedImages;
+	return buildSystemOnePayload(routeModel, merged, isClairic ? 'extractions' : 'decisions');
+}
+
+function wrapSystemOneChatResponse(data, model) {
+	const res = data?.result && typeof data.result === 'object' ? data.result : data;
+	if (!isPlainObject(res) || !isPlainObject(res.answers)) return null;
+	const usage = isPlainObject(res.usage)
+		? { prompt_tokens: res.usage.input_tokens || 0, completion_tokens: res.usage.output_tokens || 0, total_tokens: (res.usage.input_tokens || 0) + (res.usage.output_tokens || 0) }
+		: { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 };
+	return {
+		id: `chatcmpl-${crypto.randomUUID()}`,
+		object: 'chat.completion',
+		created: Math.floor(Date.now() / 1000),
+		model,
+		choices: [{ index: 0, message: { role: 'assistant', content: JSON.stringify(res.answers) }, finish_reason: 'stop' }],
+		usage
+	};
+}
+
+// 11. 统一 /v1/ai/run 与 /v1/ai/run/<model> 调度入口
+async function handleUnifiedAiRun(request, env) {
+	const url = new URL(request.url);
+	let pathModel = null;
+	if (url.pathname.startsWith('/v1/ai/run/')) {
+		const raw = url.pathname.slice('/v1/ai/run/'.length).replace(/\/+$/, '');
+		try { pathModel = raw ? decodeURIComponent(raw) : null; }
+		catch (_) { return openAIErrorResponse('Invalid model path in /v1/ai/run/.', 400); }
+	}
+	if ((request.headers.get('upgrade') || '').toLowerCase() === 'websocket') {
+		return handleAudioRealtimeWebSocket(request, env, pathModel);
+	}
+	const rawContentType = (request.headers.get('content-type') || '').toLowerCase();
+	const rawAudio = rawContentType.startsWith('audio/') || rawContentType.startsWith('application/octet-stream');
+	let parsed, src;
+	if (rawAudio) {
+		src = Object.fromEntries(url.searchParams);
+	} else {
+		try { parsed = await readRequestPayload(request); }
+		catch (error) { return requestJsonErrorResponse(request, error); }
+		src = parsed.kind === 'multipart' ? parsed.fields : parsed.body;
+	}
+	const model = pathModel ?? src.model;
+	const resolved = await resolveRouteOrError(model, env);
+	if (resolved.errorResponse) return resolved.errorResponse;
+	const { route } = resolved;
+	if (route.provider !== 'cloudflare') {
+		return openAIErrorResponse('Unsupported model on /v1/ai/run; use its native protocol endpoint.', 400, { param: 'model' });
+	}
+	const target = route.model;
+	const endpoint = cfNonChatEndpointHint(target);
+	if (rawAudio && endpoint !== '/v1/audio/transcriptions' && endpoint !== '/v1/audio/realtime') {
+		return openAIErrorResponse('Raw audio requires a speech recognition model.', 400);
+	}
+	switch (endpoint) {
+		case '/v1/embeddings':
+			if (parsed.kind !== 'json') return openAIErrorResponse('JSON body is required for embeddings.', 400);
+			return handleEmbeddings(request, env, { ...parsed.body, model });
+		case '/v1/images/generations':
+			return handleImages(request, env, false, parsed, model);
+		case '/v1/audio/speech':
+			return handleAudioSpeech(request, env, parsed, model);
+		case '/v1/audio/transcriptions':
+			return handleAudioTranscription(request, env, String(src.task || '').toLowerCase() === 'translate', parsed, model);
+		case '/v1/audio/realtime':
+			return openAIErrorResponse('@cf/deepgram/flux requires a WebSocket upgrade connection.', 400);
+		case '/v1/audio/turn-detection':
+			return handleAudioTurnDetection(request, env, parsed, model);
+		case '/v1/rerank':
+			return handleRerank(request, env, parsed, model);
+		case '/v1/translations':
+			return handleTranslations(request, env, parsed, model);
+		case '/v1/classifications':
+			return handleClassifications(request, env, parsed, model);
+	}
+	if (/^@cf\/cloudflare\/clairic$/i.test(target)) {
+		return handleSystemOne(request, env, 'extractions', parsed, model);
+	}
+	if (/^@cf\/cloudflare\/clef(?:-flash|-omni)?$/i.test(target)) {
+		return handleSystemOne(request, env, 'decisions', parsed, model);
+	}
+	if (/^@cf\/moondream\/moondream3\.1-9B-A2B$/i.test(target)) {
+		return handleMoondreamEndpoint(request, env, parsed, model);
+	}
+	if (parsed.kind !== 'json') return openAIErrorResponse('JSON body is required for text/chat models on /v1/ai/run.', 400);
+	if (Array.isArray(parsed.body.messages)) {
+		return handleCompletions(request, env, '/v1/chat/completions', { ...parsed.body, model });
+	}
+	if (typeof parsed.body.prompt === 'string') {
+		return handleCompletions(request, env, '/v1/completions', { ...parsed.body, model });
+	}
+	return openAIErrorResponse('Provide messages or prompt for text generation on /v1/ai/run.', 400);
 }
 
 // 粗略估算 token 数量（按每 4 个字符约 1 个 token 估算）
@@ -3985,7 +6100,7 @@ async function handleGeminiEndpoint(request, env) {
 		const describe = entry => {
 			const target = map[entry.id] || entry.id;
 			const embeddings = /embedding|(?:^|\/)bge-(?:small|base|large|m3)/i.test(target);
-			const otherTask = /(?:^|\/)(?:aura-|whisper|flux|nova-3|melotts|smart-turn|stable-diffusion|dreamshaper|lucid-origin|phoenix-|resnet-|distilbert-|bge-reranker|m2m100-|indictrans2-)/i.test(target);
+			const otherTask = /(?:^|\/)(?:aura-|whisper|flux|nova-3|melotts|smart-turn|stable-diffusion|dreamshaper|lucid-origin|phoenix-|resnet-|distilbert-|bge-reranker|m2m100-|indictrans2-|clairic|clef(?:-flash|-omni)?|llava-)/i.test(target);
 			return { name: `models/${entry.id}`, displayName: entry.id, supportedGenerationMethods: embeddings ? ['embedContent', 'batchEmbedContents'] : otherTask ? [] : ['generateContent', 'streamGenerateContent'] };
 		};
 		if (model) {
@@ -4010,12 +6125,46 @@ async function handleGeminiEndpoint(request, env) {
 			if (action === 'batchEmbedContents' && Object.keys(normalizeEmbeddingOptions(body)).length) return geminiError('Put embedding configuration on each batch request.');
 			const configurations = items.map(normalizeEmbeddingOptions), options = configurations[0];
 			if (configurations.some(config => !protocolJsonEqual(config, options))) return geminiError('Batch embedding options must match.');
-			const input = items.map(item => {
+			const normalizedItems = items.map(item => {
 				if (item.model && item.model !== `models/${model}` && item.model !== model) throw new TypeError('All embedding requests must use the path model.');
-				if (!Array.isArray(item.content?.parts) || !item.content.parts.length || item.content.parts.some(part => typeof part.text !== 'string')) throw new TypeError('Embeddings require text content parts.');
-				return item.content.parts.map(part => part.text).join('\n');
+				if (!Array.isArray(item.content?.parts) || !item.content.parts.length) throw new TypeError('Embeddings require non-empty content parts.');
+				const parts = item.content.parts.map(normalizeGeminiPart);
+				for (const part of parts) {
+					if (part.text !== undefined) {
+						if (Object.keys(part).some(key => key !== 'text') || typeof part.text !== 'string') throw new TypeError('Embeddings require text or inlineData content parts.');
+						continue;
+					}
+					if (part.inlineData !== undefined) {
+						if (Object.keys(part).some(key => key !== 'inlineData')) throw new TypeError('Embeddings require text or inlineData content parts.');
+						const d = part.inlineData;
+						if (!d || typeof d !== 'object' || Array.isArray(d) || Object.keys(d).some(key => key !== 'mimeType' && key !== 'data')
+							|| typeof d.mimeType !== 'string' || typeof d.data !== 'string' || !/^(?:image|video|audio)\//i.test(d.mimeType)) {
+							throw new TypeError('Embedding inlineData requires image, video or audio mimeType and base64 data.');
+						}
+						continue;
+					}
+					throw new TypeError('Embeddings require text or inlineData content parts.');
+				}
+				return parts;
 			});
-			const response = await handleEmbeddings(request, env, { model, input, embedContentConfig: options });
+			const allText = normalizedItems.every(parts => parts.every(part => part.text !== undefined));
+			const embeddingBody = allText
+				? { model, input: normalizedItems.map(parts => parts.map(part => part.text).join('\n')), embedContentConfig: options }
+				: {
+					model,
+					messages: normalizedItems.map(parts => [{
+						role: 'user',
+						content: parts.map(part => {
+							if (part.text !== undefined) return { type: 'text', text: part.text };
+							const mimeType = part.inlineData.mimeType;
+							const lower = mimeType.toLowerCase();
+							const key = lower.startsWith('image/') ? 'image_url' : lower.startsWith('video/') ? 'video_url' : 'audio_url';
+							return { type: key, [key]: { url: `data:${mimeType};base64,${part.inlineData.data}` } };
+						})
+					}]),
+					embedContentConfig: options
+				};
+			const response = await handleEmbeddings(request, env, embeddingBody);
 			const data = await response.json();
 			if (!response.ok) return geminiError(data.error?.message || 'Embedding request failed.', response.status);
 			const embeddings = data.data.map(item => ({ values: item.embedding }));
@@ -4206,7 +6355,7 @@ async function handleDashboardApi(request, env, ctx) {
 			// 2. Workers AI > Edit
 			(async () => {
 				try {
-					const res = await fetchConnectionTest(`https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(targetAccountId)}/ai/run/@cf/google/embeddinggemma-300m`, {
+					const res = await fetchConnectionTest(`https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(targetAccountId)}/ai/run/@cf/baai/bge-small-en-v1.5`, {
 						method: 'POST',
 						headers: {
 							'Authorization': `Bearer ${targetApiToken}`,

@@ -219,3 +219,116 @@ test('requested nested embedding dimensions still reject malformed successful up
     assert.equal(h.calls.length, 1);
   } finally { h.close(); }
 });
+
+test('@cf/google/embeddinggemma-2 supports text input, OpenAI-shaped responses, and base64 encoding', async () => {
+  const h = await harness('cloudflare', undefined, (url, body) => {
+    assert.ok(url.endsWith('/ai/run/@cf/google/embeddinggemma-2'));
+    assert.equal(body.dimensions, 256);
+    assert.equal(body.encoding_format, 'base64');
+    assert.deepEqual(body.input, ['first', 'second']);
+    const vec = new Float32Array(256).fill(0.5);
+    const b64 = Buffer.from(vec.buffer).toString('base64');
+    return Response.json({
+      success: true,
+      result: {
+        object: 'list',
+        data: [
+          { object: 'embedding', index: 0, embedding: b64 },
+          { object: 'embedding', index: 1, embedding: b64 },
+        ],
+        usage: { prompt_tokens: 12, total_tokens: 12 },
+      },
+    });
+  });
+  try {
+    const response = await h.call('/v1/embeddings', {
+      model: '@cf/google/embeddinggemma-2',
+      input: ['first', 'second'],
+      dimensions: 256,
+      encoding_format: 'base64',
+    });
+    assert.equal(response.status, 200);
+    const data = await response.json();
+    assert.equal(data.data.length, 2);
+    assert.equal(typeof data.data[0].embedding, 'string');
+    assert.deepEqual(data.usage, { prompt_tokens: 12, total_tokens: 12 });
+    assert.equal(h.calls.length, 1);
+  } finally { h.close(); }
+});
+
+test('@cf/google/embeddinggemma-2 supports multimodal messages and Gemini inlineData embeddings', async () => {
+  const sampleImage = 'data:image/png;base64,AQIDBA==';
+  const h = await harness('cloudflare', undefined, (_url, body) => {
+    const count = Array.isArray(body.messages[0]) ? body.messages.length : 1;
+    return Response.json({
+      success: true,
+      result: {
+        object: 'list',
+        data: Array.from({ length: count }, (_, index) => ({
+          object: 'embedding',
+          index,
+          embedding: Array(128).fill(0.25),
+        })),
+        usage: { prompt_tokens: 300, total_tokens: 300 },
+      },
+    });
+  });
+  try {
+    const single = await h.call('/v1/embeddings', {
+      model: '@cf/google/embeddinggemma-2',
+      dimensions: 128,
+      messages: [{
+        role: 'user',
+        content: [
+          { type: 'text', text: 'Describe this image' },
+          { type: 'image_url', image_url: { url: sampleImage } },
+        ],
+      }],
+    });
+    assert.equal(single.status, 200);
+    assert.equal((await single.json()).data.length, 1);
+
+    const batch = await h.call('/v1/embeddings', {
+      model: '@cf/google/embeddinggemma-2',
+      dimensions: 128,
+      messages: [
+        [{ role: 'user', content: [{ type: 'input_audio', input_audio: { data: 'AQIDBA==', format: 'wav' } }] }],
+        [{ role: 'user', content: 'text query' }],
+      ],
+    });
+    assert.equal(batch.status, 200);
+    assert.equal((await batch.json()).data.length, 2);
+
+    const gemini = await h.call('/v1beta/models/' + encodeURIComponent('@cf/google/embeddinggemma-2') + ':embedContent', {
+      content: { parts: [{ text: 'visual search' }, { inlineData: { mimeType: 'image/png', data: 'AQIDBA==' } }] },
+      outputDimensionality: 128,
+    });
+    assert.equal(gemini.status, 200);
+    assert.equal((await gemini.json()).embedding.values.length, 128);
+    assert.equal(h.calls.length, 3);
+  } finally { h.close(); }
+});
+
+test('@cf/google/embeddinggemma-2 rejects invalid dimensions, remote URLs, dual input/messages, and unsupported models pre-flight', async () => {
+  const h = await harness('cloudflare', undefined, () => {
+    throw new Error('Rejected multimodal embedding requests must not reach upstream');
+  });
+  try {
+    const badRequests = [
+      { model: '@cf/google/embeddinggemma-2', input: 'hi', dimensions: 300 },
+      { model: '@cf/google/embeddinggemma-2', input: 'hi', messages: [{ role: 'user', content: 'hi' }] },
+      { model: '@cf/google/embeddinggemma-2', messages: [{ role: 'user', content: [{ type: 'image_url', image_url: { url: 'https://example.com/a.png' } }] }] },
+      { model: '@cf/google/embeddinggemma-2', messages: [{ role: 'user', content: [{ type: 'input_audio', input_audio: { data: 'not-base64!', format: 'wav' } }] }] },
+      { model: 'alias', messages: [{ role: 'user', content: 'hi' }] },
+    ];
+    for (const payload of badRequests) {
+      const response = await h.call('/v1/embeddings', payload);
+      assert.equal(response.status, 400, JSON.stringify(payload));
+    }
+    const geminiNonMultimodal = await h.call('/v1beta/models/alias:embedContent', {
+      content: { parts: [{ inlineData: { mimeType: 'image/png', data: 'AQIDBA==' } }] },
+    });
+    assert.equal(geminiNonMultimodal.status, 400);
+    assert.equal(h.calls.length, 0);
+  } finally { h.close(); }
+});

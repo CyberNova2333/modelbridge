@@ -4,9 +4,9 @@ import test from 'node:test';
 
 const source = await readFile(new URL('../_worker.js', import.meta.url), 'utf8');
 let sequence = 0;
-async function harness() {
+async function harness(customModelMap = { chat: '@cf/test/chat', embedding: '@cf/test/embedding' }) {
   const requests = [];
-  const config = { accounts: [{ id: 'cf', accountId: 'cf-id', apiToken: 'upstream-only-secret', status: 'active' }], apiKeys: [{ key: 'gateway-key' }], customModelMap: { chat: '@cf/test/chat', embedding: '@cf/test/embedding' } };
+  const config = { accounts: [{ id: 'cf', accountId: 'cf-id', apiToken: 'upstream-only-secret', status: 'active' }], apiKeys: [{ key: 'gateway-key' }], customModelMap };
   const code = 'const network={fetch:null};const fetch=(...args)=>network.fetch(...args);\n' + source + `\nexport function setFetch(fn){network.fetch=fn;} // ${sequence++}`;
   const module = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
   module.setFetch(async (url, options) => {
@@ -99,5 +99,23 @@ test('Anthropic JSON null produces a client error instead of a server failure', 
   const { call, requests } = await harness();
   const response = await call('/v1/messages', { method: 'POST', authHeader: 'x-api-key', body: null });
   assert.equal(response.status, 400);
+  assert.equal(requests.length, 0);
+});
+
+test('Gemini model listing advertises embed methods for embeddinggemma-2, generateContent for moondream, and empty methods for other non-chat models', async () => {
+  const { call, requests } = await harness({
+    'embeddinggemma-2': '@cf/google/embeddinggemma-2',
+    clairic: '@cf/cloudflare/clairic',
+    clef: '@cf/cloudflare/clef',
+    'moondream3.1-9B-A2B': '@cf/moondream/moondream3.1-9B-A2B',
+  });
+  const list = await call('/v1beta/models');
+  assert.equal(list.status, 200);
+  const { models } = await list.json();
+  const byName = Object.fromEntries(models.map(item => [item.displayName, item.supportedGenerationMethods]));
+  assert.deepEqual(byName['embeddinggemma-2'], ['embedContent', 'batchEmbedContents']);
+  assert.deepEqual(byName.clairic, []);
+  assert.deepEqual(byName.clef, []);
+  assert.deepEqual(byName['moondream3.1-9B-A2B'], ['generateContent', 'streamGenerateContent']);
   assert.equal(requests.length, 0);
 });

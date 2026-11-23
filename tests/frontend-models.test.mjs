@@ -53,9 +53,20 @@ test('free-quota presets match the exported mapping and exclude paid-access mode
     '@cf/zai-org/glm-5.2', '@cf/zai-org/glm-5.3', '@cf/zai-org/glm-5.3-flash',
     '@cf/deepseek-ai/deepseek-v4-flash-0731', '@cf/deepseek-ai/deepseek-v4.1-flash-1017',
     '@cf/deepseek-ai/deepseek-v4-pro-0813',
+    '@cf/thinkingmachines/inkling-2-small',
+    '@cf/deepseek-ai/deepseek-r1-distill-qwen-32b', '@cf/lykon/dreamshaper-8-lcm',
+    '@cf/google/embeddinggemma-300m', '@cf/google/gemma-2b-it-lora',
+    '@cf/google/gemma-7b-it-lora', '@cf/meta-llama/llama-2-7b-chat-hf-lora',
+    '@cf/meta/llama-3.1-8b-instruct-fp8', '@cf/meta/llama-3.2-1b-instruct',
+    '@cf/meta/llama-3.2-3b-instruct', '@cf/llava-hf/llava-1.5-7b-hf',
+    '@cf/myshell-ai/melotts', '@cf/nvidia/nemotron-3-120b-a12b',
+    '@cf/qwen/qwen3-30b-a3b-fp8', '@cf/qwen/qwq-32b',
+    '@cf/runwayml/stable-diffusion-v1-5-inpainting', '@cf/stabilityai/stable-diffusion-xl-base-1.0',
+    '@cf/bytedance/stable-diffusion-xl-lightning', '@cf/openai/whisper-tiny-en',
   ];
   for (const id of excluded) assert.equal(Object.values(exported).includes(id), false, id);
   for (const [alias, id] of Object.entries({
+    'embeddinggemma-2': '@cf/google/embeddinggemma-2',
     'glm-4.7-flash': '@cf/zai-org/glm-4.7-flash',
     'gpt-oss-20b': '@cf/openai/gpt-oss-20b',
     'gpt-oss-120b': '@cf/openai/gpt-oss-120b',
