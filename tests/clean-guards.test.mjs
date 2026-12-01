@@ -568,6 +568,7 @@ test('all .github/workflows/*.yml files pin actions to 40-char commit SHAs and f
     assert.ok(usesLines.length > 0, `Expected at least one uses: step in ${name}`);
     for (const match of usesLines) {
       const ref = match[1].trim();
+      if (name === 'docs-pages.yml' && ref === "CyberNova2333/cybernova-docs/.github/workflows/build-snapshot.yml@debd3f02819e9a6d86cfa2c71da8c5b5c88dc21a") continue;
       assert.match(
         ref,
         /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)?@[0-9a-f]{40}(?:\s+#.*)?$/,
@@ -584,20 +585,10 @@ test('all .github/workflows/*.yml files pin actions to 40-char commit SHAs and f
   assert.equal(pinnedPnpmMatches?.length, 2);
 
   const pagesWorkflowSrc = await readFile(join(workflowsDir, 'docs-pages.yml'), 'utf8');
-  assert.match(
-    pagesWorkflowSrc,
-    /^permissions:\n  contents: read\n\nconcurrency:/m,
-    'docs-pages.yml top-level permissions must only grant contents: read',
-  );
-  assert.match(
-    pagesWorkflowSrc,
-    /^  deploy:\n(?:    .*\n)*?    permissions:\n      pages: write\n      id-token: write\n/m,
-    'docs-pages.yml deploy job must hold pages: write and id-token: write',
-  );
-  assert.match(
-    pagesWorkflowSrc,
-    /uses:\s*actions\/checkout@11d5960a326750d5838078e36cf38b85af677262\s*#\s*v4\.4\.0\n\s+with:\n\s+persist-credentials:\s*false/,
-  );
+  const normalizedDocsWorkflow = pagesWorkflowSrc.replace(/\r\n/g, '\n').split('\n')
+    .filter(line => !line.trimStart().startsWith('#')).join('\n').trim();
+  assert.equal(normalizedDocsWorkflow, "name: 文档站自动快照发布\n\non:\n  push:\n    branches: [main]\n    paths:\n      - 'docs-site/**'\n      - 'docs/**'\n      - 'repo-docs/**'\n      - 'README.md'\n      - 'README.en.md'\n      - 'ASSETS_LICENSES.md'\n      - 'LICENSE*'\n      - 'LICENSES/**'\n      - 'licenses/**'\n      - 'THIRD*NOTICES*'\n      - '.github/workflows/docs-pages.yml'\n  workflow_dispatch:\n    inputs:\n      skip_deploy:\n        description: '仅构建并校验文档，不更新公开快照'\n        required: false\n        type: boolean\n        default: false\n\npermissions:\n  contents: read\n\nconcurrency:\n  group: docs-pages\n  cancel-in-progress: false\n\njobs:\n  snapshot:\n    if: github.ref == 'refs/heads/main'\n    permissions:\n      contents: write\n    uses: CyberNova2333/cybernova-docs/.github/workflows/build-snapshot.yml@debd3f02819e9a6d86cfa2c71da8c5b5c88dc21a\n    with:\n      skip_publish: ${{ github.event_name == 'workflow_dispatch' && inputs.skip_deploy }}\n    secrets:\n      DOCS_DISPATCH_APP_CLIENT_ID: ${{ secrets.DOCS_DISPATCH_APP_CLIENT_ID }}\n      DOCS_DISPATCH_APP_PRIVATE_KEY: ${{ secrets.DOCS_DISPATCH_APP_PRIVATE_KEY }}\n      DOCS_DISPATCH_TOKEN: ${{ secrets.DOCS_DISPATCH_TOKEN }}",
+    'docs-pages.yml must match the reviewed, pinned public documentation caller and explicit permission/secret boundary');
 
   const syncWorkflowSrc = await readFile(join(workflowsDir, 'sync-assets-licenses.yml'), 'utf8');
   assert.match(
