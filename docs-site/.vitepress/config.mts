@@ -8,6 +8,7 @@ const pages: Record<string, string> = {
   "README.md": "",
   "glossary.md": "glossary",
   "modules/access-and-config.md": "modules/access-and-config",
+  "modules/public-demo.md": "modules/public-demo",
   "modules/platform-adapters.md": "modules/platform-adapters",
   "modules/routing-and-protocols.md": "modules/routing-and-protocols",
   "modules/upstream-and-quota.md": "modules/upstream-and-quota",
@@ -53,6 +54,7 @@ export default defineConfig({
             text: '起步与配置部署',
             items: [
               { text: '项目全貌与多平台部署', link: '/docs/' },
+              { text: '浏览器本地演示', link: '/modules/public-demo' },
               { text: '部署运维与排错 FAQ', link: '/docs/deployment-faq' },
             ]
           },
@@ -108,6 +110,7 @@ export default defineConfig({
             text: 'Getting Started & Deployment',
             items: [
               { text: 'Overview & Multi-Platform Matrix', link: '/en/docs/' },
+              { text: 'Browser-local demo', link: '/en/modules/public-demo' },
               { text: 'Deployment & Operations FAQ', link: '/en/docs/deployment-faq' },
             ]
           },

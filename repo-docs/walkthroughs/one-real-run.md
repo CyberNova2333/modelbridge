@@ -12,6 +12,8 @@ Content-Type: application/json
 {"model":"my-chat","messages":[{"role":"user","content":"你好"}],"stream":false}
 ```
 
+若先使用[浏览器本地演示](../modules/public-demo.md)，账号、映射和协议转换在本地样例状态中完成，不会进入下面的真实上游请求流程；演示输出不能作为真实推理、权限或计费证据。
+
 ## Step 1: 先确认实例与调用权限
 
 远程状态部署中，Cloudflare、Makers 或 ESA 适配器检查 Secret，注入到同一自建服务的 HTTPS 通道；原生 Cloudflare 部署仍检查 KV、管理员 Secret 和 DO 绑定。两者均把 `/v1/` 请求交给共享核心，调用权限由选定权威的当前配置决定，详见[多平台入口](../modules/platform-adapters.md)。实例调用密钥与权威配置中的密钥匹配才继续；没有密钥或密钥已撤销时返回 401，不发起生成。管理员密码与供应商 Token 不充当这把密钥。

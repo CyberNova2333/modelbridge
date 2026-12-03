@@ -1,0 +1,15 @@
+<div id="tab-protocol" class="tab-content">
+  <div class="section-card">
+    <h2 class="section-title">协议转换实验台</h2>
+    <p class="demo-note">在浏览器中运行 ModelBridge 的原始请求转换函数。输入是原创固定样例，输出是请求结构；这里不会发送模型请求、执行工具或生成回答。</p>
+    <div class="demo-protocol-controls">
+      <div><label for="demo-scenario">选择转换样例</label><select id="demo-scenario"></select></div>
+      <button type="button" class="btn btn-primary" id="demo-convert">运行本地转换</button>
+    </div>
+    <p id="demo-conversion-status" class="demo-outcome" role="status" aria-live="polite"></p>
+    <div class="demo-protocol-grid">
+      <section><h3>客户端输入（样例）</h3><pre id="demo-input" tabindex="0"></pre></section>
+      <section><h3>转换结果 / 明确拒绝</h3><pre id="demo-output" tabindex="0"></pre></section>
+    </div>
+  </div>
+</div>

@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="https://modelbridge.cbnv.me/">在线文档站</a> · <a href="#quick-start">Quick Start</a> · <a href="docs-site/docs/index.md">部署文档</a> · <a href="repo-docs/README.md">源码指南</a> · <a href="CONTRIBUTING.md">贡献指南</a>
+  <a href="https://modelbridge.cbnv.me/">本地演示</a> · <a href="https://docs.cbnv.me/modelbridge/">在线文档站</a> · <a href="#quick-start">Quick Start</a> · <a href="docs-site/docs/index.md">部署文档</a> · <a href="repo-docs/README.md">源码指南</a> · <a href="CONTRIBUTING.md">贡献指南</a>
 </p>
 
 **模桥（ModelBridge）** 是基于 [WorkersAI2API](https://github.com/cmliussss2024/WorkersAI2API) 演进的多协议 AI API 转发与路由网关，用同一共享核心对外提供 **OpenAI、Anthropic 与 Gemini** 以及多模态任务专用接口（Responses、图像生成/编辑、TTS/ASR/实时语音识别 WebSocket、重排序、翻译、分类与 System One 结构化抽取/决策），支持 Cloudflare Workers、EdgeOne Makers、阿里云 ESA，以及自建 Node.js 24 + SQLite 状态服务。本项目仅拒绝明确不兼容的模型参数与跨供应商精确 token 计数（Gemini `:countTokens` 返回 `501`），不伪造未支持能力。
@@ -42,6 +42,12 @@ flowchart LR
     R -->|"有界 fetch 与协议转换"| U["上游供应商 (CF / OpenAI / Anthropic / Gemini / AG)"]
     U -->|"JSON / SSE 脱敏回传"| C
 ```
+
+## 浏览器本地演示
+
+[打开控制台演示](https://modelbridge.cbnv.me/)可直接使用实际管理界面，体验样例账号增删改、模型映射、演示密钥、固定用量与协议转换。页面持续标明“演示模式 / 样例数据”，不连接供应商、不提供真实 API，也不进行模型推理；请勿填写真实凭据或私人资料。
+
+修改仅保存在此浏览器的独立演示空间，可随时恢复样例。协议实验执行项目原有转换函数，展示请求结构和不能兑现的约束；输出不是模型回答。实现、离线构建、版本回执与发布边界见[本地演示指南](repo-docs/modules/public-demo.md)。部署说明和完整使用文档位于[统一文档站](https://docs.cbnv.me/modelbridge/)。
 
 ## Quick Start
 

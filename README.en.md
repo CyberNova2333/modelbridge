@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="https://modelbridge.cbnv.me/en/">Docs Site</a> · <a href="#quick-start">Quick Start</a> · <a href="docs-site/en/docs/index.md">Deployment</a> · <a href="repo-docs/README.md">Source Guide (ZH)</a> · <a href="CONTRIBUTING.md">Contributing</a>
+  <a href="https://modelbridge.cbnv.me/">Local Demo</a> · <a href="https://docs.cbnv.me/modelbridge/en/">Docs Site</a> · <a href="#quick-start">Quick Start</a> · <a href="docs-site/en/docs/index.md">Deployment</a> · <a href="repo-docs/README.md">Source Guide (ZH)</a> · <a href="CONTRIBUTING.md">Contributing</a>
 </p>
 
 **ModelBridge** is a multi-protocol AI API proxy and router derived from [WorkersAI2API](https://github.com/cmliussss2024/WorkersAI2API). One shared core exposes **OpenAI, Anthropic, and Gemini** client endpoints plus specialized Cloudflare Workers AI task routes (Responses, Image gen/edit, TTS/ASR/Realtime WebSocket, Rerank, Translation, Classification, Vision, and System One) across Cloudflare Workers, EdgeOne Makers, Alibaba Cloud ESA, and a self-hosted Node.js 24 + SQLite state service. It rejects unsupported model parameters pre-flight and returns `501` for cross-provider Gemini `:countTokens` without faking compatibility.
@@ -42,6 +42,12 @@ flowchart LR
     R -->|"Bounded fetch & conversion"| U["Upstreams (CF / OpenAI / Anthropic / Gemini / AG)"]
     U -->|"Sanitized JSON / SSE"| C
 ```
+
+## Browser-local demo
+
+[Open the admin demo](https://modelbridge.cbnv.me/) to try the actual interface with fictional accounts, model mappings, sample keys, fixed usage and protocol conversion. The persistent demo notice makes its scope explicit: no provider connection, working model API or inference. Do not enter real credentials or private information.
+
+Changes stay in this browser's separate demo storage and can be reset. The protocol panel runs the project's existing conversion functions and displays request structures or unsupported constraints, not generated answers. See the [demo guide](docs-site/en/modules/public-demo.md) for build, source receipts and publication boundaries, or the [central documentation](https://docs.cbnv.me/modelbridge/en/) for real deployment.
 
 ## Quick Start
 

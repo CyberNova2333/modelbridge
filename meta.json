@@ -14,7 +14,7 @@
   "order": 5,
   "repository": "https://github.com/CyberNova2333/modelbridge",
   "homepage": "https://modelbridge.cbnv.me",
-  "docsUrl": "https://modelbridge.cbnv.me/docs/",
+  "docsUrl": "https://docs.cbnv.me/modelbridge/",
   "license": "AGPL-3.0-only",
   "primaryLanguage": "JavaScript",
   "techStack": [
@@ -66,5 +66,11 @@
   "additionalTermsConsent": {
     "CyberNova": true
   },
-  "updatedAt": "2026-11-21"
+  "updatedAt": "2026-12-03",
+  "demoUrl": "https://modelbridge.cbnv.me/",
+  "demoMode": "sandbox",
+  "demoLabel": {
+    "zh": "本地演示：配置与协议转换",
+    "en": "Local demo: configuration and protocol conversion"
+  }
 }

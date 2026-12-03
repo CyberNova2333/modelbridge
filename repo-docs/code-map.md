@@ -9,6 +9,7 @@
 | `src/state/` | 经认证访问权威配置，提供 SQLite 持久化及可选 DO 桥接 | `remote.mjs`、`service.mjs`、`sqlite.mjs` | 统一状态接口 |
 | `src/self-hosted/` | 将状态服务运行在 Node HTTP 主机 | `server.mjs` | 自建部署入口 |
 | `deploy/` | 提供六个部署项目的配置与步骤 | 平台子目录的配置和 `README.md` | 构建输入，不包含真实 Secret |
+| `demo/` | 虚构样例、浏览器内存适配器及协议实验 | `transport.mjs`、`boot.mjs`、`fixtures.mjs` | 复用实际管理 UI 和共享核心，不调用上游 |
 | `tests/` | 模拟上游，另用 SQLite/HTTP 实测持久化边界 | `*.test.mjs` | 检查正常及失败路径 |
 | `tools/` | 构建、迁移备份和离线维护护栏 | `build-platforms.mjs`、`state-admin.mjs`、`repo_maintenance_guard.py` | 交付及维护支线 |
 | `.github/workflows/` | 运行回归，验证并提议上游更新 | `test.yml`、`sync-upstream.yml` | 交付支线，不参与生成 |
@@ -103,6 +104,18 @@
 | [维护护栏](../tests/repo-maintenance-guard.test.mjs) | 在临时仓库检查例外撤销、合并及历史 | Python / Git 子进程 | 维护脚本变更 |
 
 其余同目录协议专项用例仍由通配命令执行，不能把上表选取的修改入口理解为完整覆盖证明。实际结果见[同步记录](change-log.md)。
+
+## `demo/`
+
+| 重要代码 | 功能 | 关键符号 | 调用方 / 使用方 |
+| --- | --- | --- | --- |
+| [原创样例](../demo/fixtures.mjs) | 固定虚构账号、用量与协议输入 | `initialConfig / PROTOCOL_SCENARIOS` | 本地状态与协议实验 |
+| [内存传输](../demo/transport.mjs) | 共享认证与管理 API、演示值校验、独立本地存储、拒绝上游网络 | `createDemoTransport / createDemoStorage` | 导出的原管理脚本 |
+| [启动器](../demo/boot.mjs)、[协议页](../demo/protocol-panel.html)、[样式](../demo/public-demo.css) | 初始化样例、固定敏感字段并连接真实转换函数 | `ModelBridgeDemoStorage / .demo-*` | 静态演示页面 |
+
+[原创样例](../demo/fixtures.mjs)定义虚构账号、用量与协议输入；[本地传输层](../demo/transport.mjs)将原管理 API 接到内存状态、限定字段及独立浏览器存储，未知请求与上游网络均拒绝。[启动器](../demo/boot.mjs)加载原管理脚本并接入固定凭据与协议实验；[样式](../demo/public-demo.css)只作用于新增演示区域。
+
+[静态构建器](../tools/build-public-demo.mjs)调用原 `handleAdminPage`、提取脚本、生成精确源码/资产回执、完整许可及已知旧文档跳转；[独立手动 Pages 工作流](../.github/workflows/demo-pages.yml)在原回归和浏览器门禁后发布完整站点。共享 Worker、生产状态服务与原文档快照工作流保持各自职责。实现边界见[本地演示](modules/public-demo.md)，验证入口为[核心与产物测试](../tests/public-demo.test.mjs)和[真实控件验收](../tools/test-public-demo-browser.mjs)。
 
 ## `tools/`
 

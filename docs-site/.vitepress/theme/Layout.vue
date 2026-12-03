@@ -154,7 +154,7 @@ function toggleManual() {
 onMounted(() => {
   previousPathWasHome = isHome.value;
   evaluateRouteMode(false);
-  setupLanguageSwitcherListener();
+  setupLanguageSwitcherListener(site.value?.base || '/');
   checkAndApplyLanguageRedirect(site.value?.base || '/');
 });
 

@@ -8,6 +8,8 @@
 | 调用密钥（API Key） | 网关签发给客户端使用的模型接口凭据；不直接发送给供应商 | [访问权限与配置](modules/access-and-config.md) |
 | 上游凭据 | 供应商 API Key、Cloudflare Token 或 OAuth 刷新令牌，由被选中账号使用 | [访问权限与配置](modules/access-and-config.md) |
 | 配置权威 | 实例唯一的当前配置来源，选择自建 SQLite 或原生 DO；故障不自动切换到旧快照 | [配置持久化](modules/access-and-config.md) |
+| 网关工厂（createGateway） | 把请求处理与宿主注入的状态、网络能力连接起来；公开演示只注入内存状态和拒绝网络的适配器 | [演示边界](modules/public-demo.md) |
+| 网关工厂（createGateway） | 把请求处理与宿主注入的状态、网络能力连接起来；公开演示只注入内存状态和拒绝网络的适配器 | [演示边界](modules/public-demo.md) |
 | 状态引擎（GatewayStateStore） | 共用配置、会话和用量规则，由 SQLite 或 DO 持久化适配器执行 | [平台状态边界](modules/platform-adapters.md) |
 | 配置对象（AppConfigStore） | 原生 Durable Object 兼容类，保留旧 KV 首次迁移 | [平台状态边界](modules/platform-adapters.md) |
 | 自建状态服务 | Node.js HTTP 宿主和本地 SQLite 持久化，经 HTTPS 供多个边缘入口访问 | [自建持久化](modules/platform-adapters.md#自建服务怎样保存状态) |
