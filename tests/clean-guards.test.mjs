@@ -90,21 +90,31 @@ test('i18n checkAndApplyLanguageRedirect enforces same-origin resolution and han
     localStorage: { value: storageMock },
   });
 
+  // Explicit English paths retain their language; normalization remains covered above.
+  assert.equal(checkAndApplyLanguageRedirect('/'), false);
+  assert.deepEqual(replaced, []);
+  assert.equal(storageMap.get(STORAGE_KEY_USER_LANG), 'en');
+
+  // Only a neutral root may select a language automatically.
+  locationState.pathname = '/';
   assert.equal(checkAndApplyLanguageRedirect('/'), true);
-  assert.deepEqual(replaced, ['https://docs.example/evil.example']);
+  assert.deepEqual(replaced, ['https://docs.example/en/']);
 
   // Explicit cross-origin URL resolution must be rejected before location.replace.
   replaced.length = 0;
   locationState.origin = 'https://docs.example';
-  locationState.pathname = '/docs/contracts';
+  locationState.pathname = '/';
   storageMap.set(STORAGE_KEY_USER_LANG, 'en');
   const OriginalURL = globalThis.URL;
+  let crossOriginResolutions = 0;
   try {
     globalThis.URL = function MockCrossOriginURL() {
+      crossOriginResolutions++;
       return { origin: 'https://evil.example', href: 'https://evil.example/en/docs/contracts' };
     };
     assert.equal(checkAndApplyLanguageRedirect('/'), false);
     assert.deepEqual(replaced, []);
+    assert.equal(crossOriginResolutions, 1, 'the real automatic redirect must reach the same-origin guard');
   } finally {
     globalThis.URL = OriginalURL;
   }
@@ -112,7 +122,7 @@ test('i18n checkAndApplyLanguageRedirect enforces same-origin resolution and han
   // Opaque/invalid origin fails closed before calling location.replace.
   replaced.length = 0;
   locationState.origin = 'null';
-  locationState.pathname = '/docs/contracts';
+  locationState.pathname = '/';
   storageMap.set(STORAGE_KEY_USER_LANG, 'en');
   assert.equal(checkAndApplyLanguageRedirect('/'), false);
   assert.deepEqual(replaced, []);
@@ -155,6 +165,7 @@ test('i18n setupLanguageSwitcherListener only treats translation dropdowns as tr
 
   stubGlobals(t, {
     Element: { value: FakeElement },
+    window: { value: { location: { href: 'https://docs.example/modelbridge/docs/', origin: 'https://docs.example' } } },
     localStorage: { value: storageMock },
     document: {
       value: {
@@ -168,7 +179,7 @@ test('i18n setupLanguageSwitcherListener only treats translation dropdowns as tr
   const { setupLanguageSwitcherListener, STORAGE_KEY_USER_LANG } = await import(
     `${pathToFileURL(i18nPath).href}?listener-case=1`
   );
-  setupLanguageSwitcherListener();
+  setupLanguageSwitcherListener('/modelbridge/');
   const onClick = listeners.get('click');
   assert.equal(typeof onClick, 'function');
 
@@ -176,14 +187,14 @@ test('i18n setupLanguageSwitcherListener only treats translation dropdowns as tr
   onClick({
     target: new FakeElement({
       tagName: 'A',
-      attrs: { href: '/docs/' },
+      attrs: { href: '/modelbridge/docs/' },
       matchedSelectors: ['a', '.VPNavBarMenuLink'],
     }),
   });
   onClick({
     target: new FakeElement({
       tagName: 'A',
-      attrs: { href: '/docs/' },
+      attrs: { href: '/modelbridge/docs/' },
       matchedSelectors: ['a', '.VPNavScreenMenuLink'],
     }),
   });
@@ -193,17 +204,26 @@ test('i18n setupLanguageSwitcherListener only treats translation dropdowns as tr
   onClick({
     target: new FakeElement({
       tagName: 'A',
-      attrs: { href: '/en/docs/' },
+      attrs: { href: '/modelbridge/en/docs/' },
       matchedSelectors: ['a', '.VPNavBarTranslations'],
     }),
   });
   onClick({
     target: new FakeElement({
       tagName: 'A',
-      attrs: { href: '/docs/' },
+      attrs: { href: '/modelbridge/docs/' },
       matchedSelectors: ['a', '.VPNavScreenTranslations'],
     }),
   });
+  // Even translation-looking links cannot change preferences for another origin/project.
+  for (const href of ['https://outside.example/modelbridge/en/', '/another/en/']) {
+    onClick({
+      target: new FakeElement({
+        tagName: 'A', attrs: { href, hreflang: 'en' },
+        matchedSelectors: ['a', '.VPNavBarTranslations'],
+      }),
+    });
+  }
   assert.deepEqual(writes, [
     [STORAGE_KEY_USER_LANG, 'en'],
     [STORAGE_KEY_USER_LANG, 'zh'],
@@ -363,8 +383,12 @@ test('i18n syncLanguageOnRoute strips non-root base before detecting English rou
   );
   assert.equal(storageMap.get(STORAGE_KEY_USER_LANG), 'zh');
 
-  assert.equal(syncLanguageOnRoute('/modelbridge', '/modelbridge/'), 'zh');
-  assert.equal(storageMap.get(STORAGE_KEY_USER_LANG), 'zh');
+  // Neutral-root synchronization must not overwrite a previously selected language.
+  storageMap.set(STORAGE_KEY_USER_LANG, 'en');
+  assert.equal(syncLanguageOnRoute('/modelbridge', '/modelbridge/'), null);
+  assert.equal(syncLanguageOnRoute('/modelbridge/', '/modelbridge/'), null);
+  assert.equal(syncLanguageOnRoute('/another/docs/', '/modelbridge/'), null);
+  assert.equal(storageMap.get(STORAGE_KEY_USER_LANG), 'en');
 
   assert.equal(syncLanguageOnRoute('/en/docs/contracts'), 'en');
   assert.equal(storageMap.get(STORAGE_KEY_USER_LANG), 'en');
