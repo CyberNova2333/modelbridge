@@ -7,7 +7,7 @@
 **上游仓库地址：** `https://github.com/CyberNova2333/modelbridge`  
 **所对应的仓库版本及发行物：** `main` 分支（基于提交 `3ba995a` 及本次 v1.6.7-r4 合规更新工作树）  
 **记录覆盖范围及尚未核实部分：** 已核实本仓库全部受 Git 跟踪源码（含 `WorkersAI2API` MIT 派生基线与 CyberNova 后续架构演进代码）、`NOTICE`、`LICENSES/WorkersAI2API-MIT.txt`、`assets/` 品牌图标与截图，以及 `docs-site/` 自托管字体与脚本（Worker 运行期零外部 npm 生产依赖）。未核实范围：Cloudflare Workers 平台运行时、外部上游 LLM API 服务及仅开发期使用的 `docs-site/node_modules`。  
-**清单最后更新日期：** `2026-12-03`
+**清单最后更新日期：** `2026-12-16`
 
 **配套附加条款：** [中文完整文本](./LICENSE-ADDITIONAL_TERMS-zh-CN.md)；[英文参考译文](./LICENSE-ADDITIONAL_TERMS-en.md)；[工程实施指南](./IMPLEMENTATION-GUIDE.zh-en.md)
 
@@ -39,6 +39,7 @@
 | --- | --- | --- | --- | --- | --- |
 | `P-01` | CyberNova（项目维护者、原作者、版权持有人、许可人；Git 角色：Committer, Author） | `https://github.com/CyberNova2333` / `295488275+CyberNova2333@users.noreply.github.com` | 由 CyberNova 在 WorkersAI2API MIT 基线之上新增、重构与独立编写的多协议转发/路由源码、测试、品牌标识（`assets/modelbridge-*.svg`）、截图与文档（不含上游 CMLiussss 原始 MIT 代码） | 本仓库 Git 完整提交历史（至 `3ba995a`）及根目录 `meta.json` | `[附加条款：已明确同意]`（见 `AUTH-01`） |
 | `P-02` | CMLiussss（上游基线历史作者；Git 角色：Author） | `https://github.com/cmliu` / `24787744+cmliu@users.noreply.github.com, cmliu@users.noreply.github.com, cmliussss2024@gmail.com` | 分叉基线前的上游历史提交（详情与原始许可见第三分区 `C-01`） | 本仓库保留的上游分叉前 Git 提交历史 | `[附加条款：未发表意见]`（见 `AUTH-02`） |
+| `P-03` | GLM（Git 贡献者；Git 角色：Co-authored-by） | `noreply@z.ai` | 见本仓库 Git 提交历史（待维护者核实具体材料与权属范围） | 本仓库 Git 提交历史（自动检测新增） | `[附加条款：未发表意见]`（见 `AUTH-03`） |
 
 ### 1.2 授权事实与范围索引
 
@@ -48,6 +49,7 @@
 | --- | --- | --- | --- | --- | --- |
 | `AUTH-01`；`P-01` | CyberNova（本人，对其原创受版权保护材料享有完整版权与许可权限） | 由 CyberNova 在 WorkersAI2API MIT 基线之上新增、重构与独立编写的多协议转发/路由源码、测试、品牌标识（`assets/modelbridge-*.svg`）、截图与文档（不含上游 CMLiussss 原始 MIT 代码）（至当前提交 `3ba995a` 及后续由本人提交并标明适用的版本） | 已明确同意适用 `LICENSE-ADDITIONAL_TERMS-zh-CN.md` **v1.6.7-r4** 全部附加要求（第 7(b)/(c)/(d) 条） | 已明确授权适用 `LICENSE-ADDITIONAL_TERMS-zh-CN.md` **v1.6.7-r4** 第 9.5—9.6 款有条件的附加许可豁免（仅限于本人享有权利的原创部分，不代第三人授予） | 仓库根目录 `meta.json`（`additionalTermsConsent.CyberNova = true`）及仓库公开发布记录 |
 | `AUTH-02`；`P-02` | CMLiussss（上游原始贡献者；本项目未主张代表其行使额外授权） | 仅限于上游基线分叉前的原始提交（见 `C-01`） | 未覆盖（无该主体对本项目新增附加要求的可核实明确同意；遵循原上游许可证） | 未覆盖（无该主体对第 9.5—9.6 款附加许可的可核实明确授权；遵循原上游许可证） | 上游原有有效许可证（见第三分区 `C-01` 与对应许可文件）；`meta.json` 未列入同意名单 |
+| `AUTH-03`；`P-03` | GLM（尚未核实实际声明主体与代表权限） | 见本仓库 Git 历史中对应提交（待核实） | 未覆盖（尚无可核实明确同意；自动化工作流不代授同意） | 未覆盖（尚无可核实明确授权；不得由提交记录推定） | 尚无可核实明确意见；依 v1.6.7-r4 第 1.7—1.9 款保留原基础许可边界 |
 
 ### 1.3 应保留的项目材料声明
 
