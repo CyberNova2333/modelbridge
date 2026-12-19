@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "1.0.0",
+  "repository": "CyberNova2333/modelbridge",
+  "visibility": "public",
+  "category": "app",
+  "description": "统一转发与转换 OpenAI、Anthropic、Gemini 等 LLM 接口的网关，可选择 Cloudflare、EdgeOne 或 ESA 部署入口；状态后端使用 Durable Object 或独立 Node.js + SQLite 服务。",
+  "topics": [
+    "api-proxy",
+    "cloudflare-workers",
+    "llm-gateway",
+    "openai-compatible",
+    "anthropic",
+    "edgeone",
+    "gemini",
+    "sqlite",
+    "alibaba-esa"
+  ],
+  "homepage": "https://modelbridge.cbnv.me",
+  "license": "AGPL-3.0-only",
+  "readme": {
+    "primary": "zh-CN",
+    "languages": [
+      "zh-CN",
+      "en"
+    ]
+  },
+  "docsSite": {
+    "path": "docs-site",
+    "url": "https://docs.cbnv.me/modelbridge/"
+  },
+  "workflows": {
+    "ci": ".github/workflows/test.yml",
+    "docsPages": ".github/workflows/docs-pages.yml"
+  }
+}
