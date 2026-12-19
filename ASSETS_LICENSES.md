@@ -7,7 +7,7 @@
 **上游仓库地址：** `https://github.com/CyberNova2333/modelbridge`  
 **所对应的仓库版本及发行物：** `main` 分支（基于提交 `3ba995a` 及本次 v1.6.7-r4 合规更新工作树）  
 **记录覆盖范围及尚未核实部分：** 已核实本仓库全部受 Git 跟踪源码（含 `WorkersAI2API` MIT 派生基线与 CyberNova 后续架构演进代码）、`NOTICE`、`LICENSES/WorkersAI2API-MIT.txt`、`assets/` 品牌图标与截图，以及 `docs-site/` 自托管字体与脚本（Worker 运行期零外部 npm 生产依赖）。未核实范围：Cloudflare Workers 平台运行时、外部上游 LLM API 服务及仅开发期使用的 `docs-site/node_modules`。  
-**清单最后更新日期：** `2026-12-16`
+**清单最后更新日期：** `2026-12-19`
 
 **配套附加条款：** [中文完整文本](./LICENSE-ADDITIONAL_TERMS-zh-CN.md)；[英文参考译文](./LICENSE-ADDITIONAL_TERMS-en.md)；[工程实施指南](./IMPLEMENTATION-GUIDE.zh-en.md)
 
@@ -69,6 +69,7 @@
 | `T-03`；DeepSeek（AI 编程辅助工具） | `noreply@deepseek.com` | 在人类维护者指令、审阅与提交操作下参与工程辅助（Git 字段角色：Co-authored-by） | 见本仓库 Git 提交历史 `Co-authored-by` / 工具记录 | 待关联实际人类主体（工具本身非版权许可授权主体） | 由工作流自 Git 历史自动登记；工具本身不标注附加条款同意状态，依 v1.6.7-r4 第 1.4、1.8 款处理 |
 
 | `T-04`；ChatGPT（AI 编程辅助工具） | `noreply@openai.com` | 在 CyberNova 本次公开演示指令下参与工程辅助，提交记录使用 ChatGPT 工具署名 | 浏览器本地演示适配器、原创固定样例、静态构建、测试、文档与审查辅助 | `P-01`（工具本身非版权许可授权主体） | 本次工作树实际使用；不赋予工具版权许可或附加条款同意状态 |
+| `T-05`；Claude（AI 编程辅助工具） | `noreply@anthropic.com` | 在人类维护者指令、审阅与提交操作下参与工程辅助（Git 字段角色：Co-authored-by） | 见本仓库 Git 提交历史 `Co-authored-by` / 工具记录 | 待关联实际人类主体（工具本身非版权许可授权主体） | 由工作流自 Git 历史自动登记；工具本身不标注附加条款同意状态，依 v1.6.7-r4 第 1.4、1.8 款处理 |
 
 ## 三、上游基线、依赖与第三方代码组件（含原始作者与贡献者） (Upstream Baselines, Dependencies & Third-Party Code Components)
 
