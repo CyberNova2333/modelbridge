@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // This file is part of ModelBridge · 模桥 and is licensed under GNU AGPLv3 with Additional Terms (see LICENSE and LICENSE-ADDITIONAL_TERMS-zh-CN.md; ref: LICENSE-ADDITIONAL_TERMS-en.md).
+import { anthropicBlockedResponse, isBlockedAnthropicRequest } from '../../_worker.js';
 // These are application budgets below the published ESA 10s/120s limits.
 // They do not certify the provider's cancellation or streaming implementation.
 export const PLATFORM_LIMITS = Object.freeze({
@@ -99,11 +100,27 @@ export function platformClientIp(platform, request) {
   // Only the Cloudflare adapter accepts its edge-injected header, and only on a
   // request carrying Cloudflare runtime metadata. Synthetic/local requests use
   // a shared conservative bucket rather than trusting forwarding headers.
-  const ip = platform === 'edgeone' ? request.eo?.clientIp
+  const raw = platform === 'edgeone' && request.eo && typeof request.eo === 'object' ? request.eo.clientIp
     : platform === 'cloudflare' && request.cf && typeof request.cf === 'object' ? request.headers.get('CF-Connecting-IP')
     : undefined;
-  return typeof ip === 'string' && ip.length > 0 && ip.length <= 64 && /^[0-9a-fA-F:.]+$/.test(ip)
+  if (typeof raw !== 'string') return `${platform}-unverified`;
+  let ip = raw.trim();
+  if (!ip || ip.length > 64) return `${platform}-unverified`;
+  const bracketMatch = /^\[([0-9a-fA-F:.]{2,45})\](?::\d{1,5})?$/.exec(ip);
+  if (bracketMatch) {
+    ip = bracketMatch[1];
+  } else {
+    const ipv4PortMatch = /^(\d{1,3}(?:\.\d{1,3}){3})(?::\d{1,5})?$/.exec(ip);
+    if (ipv4PortMatch) ip = ipv4PortMatch[1];
+  }
+  return ip.length > 0 && ip.length <= 45 && /^[0-9a-fA-F:.]+$/.test(ip)
     ? ip : `${platform}-unverified`;
+}
+
+export function platformClientAsn(platform, request) {
+  if (platform === 'cloudflare' && request.cf && typeof request.cf === 'object') return request.cf.asn;
+  if (platform === 'edgeone' && request.eo && typeof request.eo === 'object') return request.eo.geo?.asn ?? request.eo.asn;
+  return undefined;
 }
 
 export function createRequestRuntime({ platform, request, fetch: fetchImpl = globalThis.fetch, timers = globalThis }) {
@@ -254,7 +271,9 @@ export function createRequestRuntime({ platform, request, fetch: fetchImpl = glo
   }
 
   return {
-    fetch: budgetedFetch, signal: controller.signal, clientIp: platformClientIp(platform, request),
+    fetch: budgetedFetch, signal: controller.signal,
+    clientIp: platformClientIp(platform, request),
+    clientAsn: platformClientAsn(platform, request),
     hasFetchBudget: count => Number.isSafeInteger(count) && count >= 0 && !disposed
       && !controller.signal.aborted && count <= limits.maxSubrequests - used,
     maxRequestBytes: limits.maxRequestBytes, get subrequestsUsed() { return used; }, run, dispose,
@@ -265,6 +284,11 @@ export async function runPlatformRequest({ platform, request, env = {}, context,
   let runtime, forwardedRequest;
   try {
     runtime = createRequestRuntime({ platform, request, fetch: fetchImpl, timers });
+    if (isBlockedAnthropicRequest(request, { clientIp: runtime.clientIp, clientAsn: runtime.clientAsn })) {
+      runtime.dispose();
+      cancelBody(request);
+      return anthropicBlockedResponse(request);
+    }
     const response = await runtime.run(() => {
       if (!env.ADMIN_PASSWORD || !env.MODELBRIDGE_STATE_URL || !env.MODELBRIDGE_STATE_TOKEN) throw unavailable();
       const length = request.headers.get('content-length');
@@ -277,7 +301,7 @@ export async function runPlatformRequest({ platform, request, env = {}, context,
       });
       const gateway = gatewayFactory({
         state, fetch: runtime.fetch, signal: runtime.signal, hasFetchBudget: runtime.hasFetchBudget,
-        clientIp: runtime.clientIp, maxRequestBytes: runtime.maxRequestBytes,
+        clientIp: runtime.clientIp, clientAsn: runtime.clientAsn, maxRequestBytes: runtime.maxRequestBytes,
       });
       // Also deliver the platform deadline to the core's incoming-body reader.
       // Client identity was captured from the original runtime request above.

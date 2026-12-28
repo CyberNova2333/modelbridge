@@ -94,7 +94,7 @@ export async function buildPublicDemo(outDir, { release = false } = {}) {
   add('demo-info.json', JSON.stringify(info, null, 2) + '\n');
   add('.nojekyll', '');
   add('CNAME', 'modelbridge.cbnv.me\n');
-  add('robots.txt', 'User-agent: *\nDisallow: /\n');
+  add('robots.txt', 'User-agent: ClaudeBot\nDisallow: /\n\nUser-agent: Claude-SearchBot\nDisallow: /\n\nUser-agent: Claude-User\nDisallow: /\n\nUser-agent: Claude-Web\nDisallow: /\n\nUser-agent: anthropic-ai\nDisallow: /\n\nUser-agent: *\nDisallow: /\n');
   add('404.html', '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>ModelBridge · 页面不存在</title><h1>页面不存在</h1><p><a href="/">控制台演示</a> · <a href="https://docs.cbnv.me/modelbridge/">使用文档</a></p></html>\n');
 
   // Preserve only known, source-owned legacy documentation routes.
