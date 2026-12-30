@@ -20,7 +20,7 @@ const escape = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '
 export function redirectPage(target) {
   const script = 'const target = new URL(' + JSON.stringify(target) + '); target.search = location.search; target.hash = location.hash; location.replace(target.href);';
   const hash = createHash('sha256').update(script).digest('base64');
-  return '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'sha256-' + hash + '\'; base-uri \'none\'; form-action \'none\'"><link rel="canonical" href="' + escape(target) + '"><title>ModelBridge 文档入口</title><noscript><meta http-equiv="refresh" content="0;url=' + escape(target) + '"></noscript></head><body><p>文档已迁入统一文档站。<a href="' + escape(target) + '">继续阅读 ModelBridge 文档 / Continue to the documentation</a></p><script>' + script + '</script></body></html>\n';
+  return '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'self\' \'sha256-' + hash + '\'; base-uri \'none\'; form-action \'none\'"><script src="/assets/anti-claude.js" data-anti-claude="1"></script><link rel="canonical" href="' + escape(target) + '"><title>ModelBridge 文档入口</title><noscript><meta http-equiv="refresh" content="0;url=' + escape(target) + '"></noscript></head><body><p>文档已迁入统一文档站。<a href="' + escape(target) + '">继续阅读 ModelBridge 文档 / Continue to the documentation</a></p><script>' + script + '</script></body></html>\n';
 }
 async function allFiles(directory, prefix = '') {
   const out = [];
@@ -71,8 +71,10 @@ export async function buildPublicDemo(outDir, { release = false } = {}) {
     .replaceAll('Cloudflare 免费 Neurons 估算；实际用量与费用以上游为准', '固定样例统计，不代表供应商用量、配额或价格')
     .replaceAll('API 密钥值 (可选，为空则随机生成 sk-wa-...)', '演示密钥值（自动生成，不可用于真实接口）')
     .replaceAll('>测试连接</button>', '>校验样例</button>');
+  html = html.replace(/<meta\s+name="anti-claude-client-(?:ip|asn)"[^>]*>/gi, '');
   const scripts = [];
-  html = html.replace(/<script\b[^>]*>([\s\S]*?)<\/script>/gi, (_all, code) => {
+  html = html.replace(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi, (_all, attrs, code) => {
+    if (/\bdata-anti-claude\s*=\s*["']1["']/i.test(attrs)) return '';
     code = code.replace(/\blocalStorage\b/g, 'window.ModelBridgeDemoStorage')
       .replace('window.onload = function()', 'window.modelBridgeAdminReady = async function()')
       .replace('loadUsageDetails();\n\t\t};', 'return loadUsageDetails();\n\t\t};')
@@ -83,19 +85,19 @@ export async function buildPublicDemo(outDir, { release = false } = {}) {
   });
   if (scripts.length !== 3 || !files.get('assets/ui-1.js').includes('window.modelBridgeAdminReady')) throw new Error('Unexpected admin script layout');
   const policy = "default-src 'none'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";
-  html = once(html, '<meta charset="UTF-8">', '<meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="' + escape(policy) + '"><meta name="referrer" content="no-referrer">');
+  html = once(html, '<meta charset="UTF-8">', '<meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="' + escape(policy) + '"><meta name="referrer" content="no-referrer"><script src="/assets/anti-claude.js" data-anti-claude="1"></script>');
   html = once(html, '</head>', '<link rel="stylesheet" href="/assets/public-demo.css"></head>');
   html = once(html, '</body>', '<script type="module" src="/assets/boot.mjs"></script></body>');
   if (/<script\b(?![^>]*\bsrc=)/i.test(html) || /\son(?:click|change|input|keydown)=/i.test(html) || /\bnonce=/.test(html)) throw new Error('Unsafe static script export');
   add('index.html', html);
   add('assets/gateway-core.mjs', source + exported);
-  for (const path of ['fixtures.mjs', 'transport.mjs', 'boot.mjs', 'public-demo.css']) add('assets/' + path, await readFile(join(repoRoot, 'demo', path)));
+  for (const path of ['fixtures.mjs', 'transport.mjs', 'boot.mjs', 'public-demo.css', 'anti-claude.js']) add('assets/' + path, await readFile(join(repoRoot, 'demo', path)));
   add('assets/build-info.mjs', 'export const buildInfo = ' + JSON.stringify(info) + ';\nexport const uiScripts = ' + JSON.stringify(scripts) + ';\n');
   add('demo-info.json', JSON.stringify(info, null, 2) + '\n');
   add('.nojekyll', '');
   add('CNAME', 'modelbridge.cbnv.me\n');
   add('robots.txt', 'User-agent: ClaudeBot\nDisallow: /\n\nUser-agent: Claude-SearchBot\nDisallow: /\n\nUser-agent: Claude-User\nDisallow: /\n\nUser-agent: Claude-Web\nDisallow: /\n\nUser-agent: anthropic-ai\nDisallow: /\n\nUser-agent: *\nDisallow: /\n');
-  add('404.html', '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>ModelBridge · 页面不存在</title><h1>页面不存在</h1><p><a href="/">控制台演示</a> · <a href="https://docs.cbnv.me/modelbridge/">使用文档</a></p></html>\n');
+  add('404.html', '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><script src="/assets/anti-claude.js" data-anti-claude="1"></script><title>ModelBridge · 页面不存在</title></head><body><h1>页面不存在</h1><p><a href="/">控制台演示</a> · <a href="https://docs.cbnv.me/modelbridge/">使用文档</a></p></body></html>\n');
 
   // Preserve only known, source-owned legacy documentation routes.
   const redirectRoutes = [];
@@ -114,7 +116,7 @@ export async function buildPublicDemo(outDir, { release = false } = {}) {
     ...((await allFiles(join(repoRoot, 'LICENSES'))).map(path => 'LICENSES/' + path))];
   for (const path of licenseFiles) add('licenses/' + path, await readFile(join(repoRoot, path)));
   const links = licenseFiles.map(path => '<li><a href="' + escape(path) + '">' + escape(path) + '</a></li>').join('');
-  add('licenses/index.html', '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>ModelBridge · 源码与许可</title><h1>ModelBridge 演示源码与许可</h1><p>原创样例、演示适配器和管理界面按项目原有许可证分发；上游及第三方声明原样保留。公开演示不提供任何模型服务。</p><p>精确源码：<a href="' + info.sourceUrl + '">' + sourceCommit + '</a></p><ul>' + links + '</ul><p><a href="/">返回演示</a></p></html>\n');
+  add('licenses/index.html', '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><script src="/assets/anti-claude.js" data-anti-claude="1"></script><title>ModelBridge · 源码与许可</title></head><body><h1>ModelBridge 演示源码与许可</h1><p>原创样例、演示适配器和管理界面按项目原有许可证分发；上游及第三方声明原样保留。公开演示不提供任何模型服务。</p><p>精确源码：<a href="' + info.sourceUrl + '">' + sourceCommit + '</a></p><ul>' + links + '</ul><p><a href="/">返回演示</a></p></body></html>\n');
   await mkdir(out, { recursive: false });
   for (const [path, value] of files) {
     const target = join(out, path); await mkdir(dirname(target), { recursive: true }); await writeFile(target, value);
